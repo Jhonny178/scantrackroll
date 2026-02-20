@@ -26,7 +26,7 @@ export const UserManagement = () => {
     name: '',
     email: '',
     password: '',
-    role: 'user' as 'admin' | 'user' | 'supervisor' | 'motorista',
+    role: 'user' as 'admin' | 'user' | 'supervisor' | 'motorista' | 'cliente',
     unitId: '',
     sector: 'Área Limpa' as 'Área Limpa' | 'Área Suja',
   });
@@ -183,7 +183,7 @@ export const UserManagement = () => {
                 <Label htmlFor="role">Perfil</Label>
                 <Select
                   value={formData.role}
-                  onValueChange={(value: 'admin' | 'user' | 'supervisor' | 'motorista') => 
+                  onValueChange={(value: 'admin' | 'user' | 'supervisor' | 'motorista' | 'cliente') => 
                     setFormData({ ...formData, role: value })
                   }
                 >
@@ -194,6 +194,7 @@ export const UserManagement = () => {
                     <SelectItem value="user">Usuário</SelectItem>
                     <SelectItem value="supervisor">Supervisor</SelectItem>
                     <SelectItem value="motorista">Motorista</SelectItem>
+                    <SelectItem value="cliente">Cliente</SelectItem>
                     <SelectItem value="admin">Administrador</SelectItem>
                   </SelectContent>
                 </Select>
@@ -257,7 +258,7 @@ export const UserManagement = () => {
                   <p className="text-sm text-muted-foreground">{user.email}</p>
                   <div className="flex items-center space-x-2 mt-1">
                     <Badge variant={user.role === 'admin' ? 'default' : user.role === 'supervisor' ? 'secondary' : 'outline'}>
-                      {user.role === 'admin' ? 'Administrador' : user.role === 'supervisor' ? 'Supervisor' : user.role === 'motorista' ? 'Motorista' : 'Usuário'}
+                      {user.role === 'admin' ? 'Administrador' : user.role === 'supervisor' ? 'Supervisor' : user.role === 'motorista' ? 'Motorista' : user.role === 'cliente' ? 'Cliente' : 'Usuário'}
                     </Badge>
                     <Badge 
                       variant="outline"

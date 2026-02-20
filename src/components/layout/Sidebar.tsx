@@ -1,15 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { 
-  Home, 
-  FileText, 
-  Plus, 
-  Download, 
-  Settings, 
-  Users, 
-  Building, 
-  ShirtIcon,
-  Truck
+  Home, FileText, Plus, Download, Settings, Users, Building, ShirtIcon, Truck, ClipboardCheck, PackageOpen
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +12,7 @@ interface SidebarProps {
 
 export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
   const { user } = useAuth();
-  
+
   const adminMenuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: Home },
     { id: 'users', label: 'Usuários', icon: Users },
@@ -28,9 +20,17 @@ export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
     { id: 'clothing-types', label: 'Tipos de Roupa', icon: ShirtIcon },
   ];
 
-  const userMenuItems = [
+  const userCleanMenuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: Home },
     { id: 'new-rol', label: 'Novo ROL', icon: Plus },
+    { id: 'rol-list', label: 'Lista de ROLs', icon: FileText },
+    { id: 'downloads', label: 'Downloads', icon: Download },
+  ];
+
+  const userDirtyMenuItems = [
+    { id: 'dashboard', label: 'Dashboard', icon: Home },
+    { id: 'new-rol', label: 'Novo ROL', icon: Plus },
+    { id: 'area-suja-reception', label: 'Receber para Lavagem', icon: PackageOpen },
     { id: 'rol-list', label: 'Lista de ROLs', icon: FileText },
     { id: 'downloads', label: 'Downloads', icon: Download },
   ];
@@ -43,11 +43,19 @@ export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
     { id: 'motorista-panel', label: 'Entregas', icon: Truck },
   ];
 
+  const clienteMenuItems = [
+    { id: 'cliente-panel', label: 'Recepção de ROLs', icon: ClipboardCheck },
+    { id: 'new-rol', label: 'Novo ROL', icon: Plus },
+    { id: 'rol-list', label: 'Lista de ROLs', icon: FileText },
+  ];
+
   const getMenuItems = () => {
     if (user?.role === 'admin') return adminMenuItems;
     if (user?.role === 'supervisor') return supervisorMenuItems;
     if (user?.role === 'motorista') return motoristaMenuItems;
-    return userMenuItems;
+    if (user?.role === 'cliente') return clienteMenuItems;
+    if (user?.sector === 'Área Suja') return userDirtyMenuItems;
+    return userCleanMenuItems;
   };
 
   const menuItems = getMenuItems();

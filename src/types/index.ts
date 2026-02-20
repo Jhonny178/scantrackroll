@@ -1,9 +1,12 @@
+export type UserRole = 'admin' | 'user' | 'supervisor' | 'motorista' | 'cliente';
+export type ROLStatus = 'expedido' | 'em_transporte' | 'recepcionado' | 'precisa_ser_coletado' | 'coletado' | 'recebido_para_lavagem';
+
 export interface User {
   id: string;
   name: string;
   email: string;
   password: string;
-  role: 'admin' | 'user' | 'supervisor' | 'motorista';
+  role: UserRole;
   unitId: string;
   sector: 'Área Limpa' | 'Área Suja';
   createdAt: Date;
@@ -28,17 +31,26 @@ export interface ROLItem {
   weight: number;
 }
 
+export interface ROLPackage {
+  id: string;
+  name: string;
+  items: ROLItem[];
+}
+
 export interface ROL {
   id: string;
   number: string;
   date: Date;
   unitId: string;
   sector: 'Área Limpa' | 'Área Suja';
+  packages: ROLPackage[];
+  /** @deprecated Use packages instead */
   items: ROLItem[];
   weighingTime: Date;
   clientSignature?: string;
   laundrySignature?: string;
   userId: string;
+  status: ROLStatus;
   createdAt: Date;
 }
 
