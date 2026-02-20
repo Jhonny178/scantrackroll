@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Unit, ClothingType, ROL, User, ROLItem } from '@/types';
+import { Unit, ClothingType, ROL, User, ROLStatus } from '@/types';
 
 export const useData = () => {
   const [units, setUnits] = useState<Unit[]>([]);
@@ -8,7 +8,6 @@ export const useData = () => {
   const [users, setUsers] = useState<User[]>([]);
 
   useEffect(() => {
-    // Initialize mock data
     if (!localStorage.getItem('rol_units')) {
       const mockUnits: Unit[] = [
         { id: '1', name: 'Unidade Hospitalar A', createdAt: new Date() },
@@ -30,7 +29,6 @@ export const useData = () => {
       localStorage.setItem('rol_clothing_types', JSON.stringify(mockClothingTypes));
     }
 
-    // Load data from localStorage
     setUnits(JSON.parse(localStorage.getItem('rol_units') || '[]'));
     setClothingTypes(JSON.parse(localStorage.getItem('rol_clothing_types') || '[]'));
     setRols(JSON.parse(localStorage.getItem('rol_rols') || '[]'));
@@ -38,33 +36,21 @@ export const useData = () => {
   }, []);
 
   const addUnit = (unit: Omit<Unit, 'id' | 'createdAt'>) => {
-    const newUnit: Unit = {
-      ...unit,
-      id: Date.now().toString(),
-      createdAt: new Date(),
-    };
+    const newUnit: Unit = { ...unit, id: Date.now().toString(), createdAt: new Date() };
     const updatedUnits = [...units, newUnit];
     setUnits(updatedUnits);
     localStorage.setItem('rol_units', JSON.stringify(updatedUnits));
   };
 
   const addClothingType = (clothingType: Omit<ClothingType, 'id' | 'createdAt'>) => {
-    const newClothingType: ClothingType = {
-      ...clothingType,
-      id: Date.now().toString(),
-      createdAt: new Date(),
-    };
+    const newClothingType: ClothingType = { ...clothingType, id: Date.now().toString(), createdAt: new Date() };
     const updatedTypes = [...clothingTypes, newClothingType];
     setClothingTypes(updatedTypes);
     localStorage.setItem('rol_clothing_types', JSON.stringify(updatedTypes));
   };
 
   const addUser = (user: Omit<User, 'id' | 'createdAt'>) => {
-    const newUser: User = {
-      ...user,
-      id: Date.now().toString(),
-      createdAt: new Date(),
-    };
+    const newUser: User = { ...user, id: Date.now().toString(), createdAt: new Date() };
     const updatedUsers = [...users, newUser];
     setUsers(updatedUsers);
     localStorage.setItem('rol_users', JSON.stringify(updatedUsers));
@@ -73,39 +59,33 @@ export const useData = () => {
   const addROL = (rol: Omit<ROL, 'id' | 'createdAt' | 'number'>) => {
     const existingRols: ROL[] = JSON.parse(localStorage.getItem('rol_rols') || '[]');
     const nextNumber = (existingRols.length + 1).toString().padStart(6, '0');
-    
-    const newROL: ROL = {
-      ...rol,
-      id: Date.now().toString(),
-      number: nextNumber,
-      createdAt: new Date(),
-    };
+    const newROL: ROL = { ...rol, id: Date.now().toString(), number: nextNumber, createdAt: new Date() };
     const updatedRols = [...rols, newROL];
     setRols(updatedRols);
     localStorage.setItem('rol_rols', JSON.stringify(updatedRols));
     return newROL;
   };
 
+  const updateROLStatus = (rolId: string, status: ROLStatus) => {
+    const updatedRols = rols.map(rol => rol.id === rolId ? { ...rol, status } : rol);
+    setRols(updatedRols);
+    localStorage.setItem('rol_rols', JSON.stringify(updatedRols));
+  };
+
   const updateUser = (id: string, userData: Partial<Omit<User, 'id' | 'createdAt'>>) => {
-    const updatedUsers = users.map(user => 
-      user.id === id ? { ...user, ...userData } : user
-    );
+    const updatedUsers = users.map(user => user.id === id ? { ...user, ...userData } : user);
     setUsers(updatedUsers);
     localStorage.setItem('rol_users', JSON.stringify(updatedUsers));
   };
 
   const updateUnit = (id: string, unitData: Partial<Omit<Unit, 'id' | 'createdAt'>>) => {
-    const updatedUnits = units.map(unit => 
-      unit.id === id ? { ...unit, ...unitData } : unit
-    );
+    const updatedUnits = units.map(unit => unit.id === id ? { ...unit, ...unitData } : unit);
     setUnits(updatedUnits);
     localStorage.setItem('rol_units', JSON.stringify(updatedUnits));
   };
 
   const updateClothingType = (id: string, clothingTypeData: Partial<Omit<ClothingType, 'id' | 'createdAt'>>) => {
-    const updatedTypes = clothingTypes.map(type => 
-      type.id === id ? { ...type, ...clothingTypeData } : type
-    );
+    const updatedTypes = clothingTypes.map(type => type.id === id ? { ...type, ...clothingTypeData } : type);
     setClothingTypes(updatedTypes);
     localStorage.setItem('rol_clothing_types', JSON.stringify(updatedTypes));
   };
@@ -129,19 +109,10 @@ export const useData = () => {
   };
 
   return {
-    units,
-    clothingTypes,
-    rols,
-    users,
-    addUnit,
-    addClothingType,
-    addUser,
-    addROL,
-    updateUser,
-    updateUnit,
-    updateClothingType,
-    deleteUser,
-    deleteUnit,
-    deleteClothingType,
+    units, clothingTypes, rols, users,
+    addUnit, addClothingType, addUser, addROL,
+    updateROLStatus,
+    updateUser, updateUnit, updateClothingType,
+    deleteUser, deleteUnit, deleteClothingType,
   };
 };

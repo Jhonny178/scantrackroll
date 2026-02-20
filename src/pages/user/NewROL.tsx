@@ -9,98 +9,107 @@ import { useData } from "@/hooks/useData";
 import { useToast } from "@/hooks/use-toast";
 import { SignatureCanvas } from "@/components/forms/SignatureCanvas";
 import { Badge } from "@/components/ui/badge";
-import { ROLItem } from "@/types";
-import { Plus, Trash2 } from "lucide-react";
+import { ROLItem, ROLPackage, ROLStatus } from "@/types";
+import { Plus, Trash2, Package } from "lucide-react";
+
 export const NewROL = () => {
-  const {
-    user
-  } = useAuth();
-  const {
-    units,
-    clothingTypes,
-    addROL
-  } = useData();
-  const {
-    toast
-  } = useToast();
-  const [items, setItems] = useState<ROLItem[]>([]);
-  const [currentItem, setCurrentItem] = useState({
-    clothingTypeId: '',
-    quantity: '',
-    weight: ''
-  });
-  const [signatures, setSignatures] = useState({
-    clientSignature: '',
-    laundrySignature: ''
-  });
+  const { user } = useAuth();
+  const { units, clothingTypes, addROL } = useData();
+  const { toast } = useToast();
+
+  const [packages, setPackages] = useState<ROLPackage[]>([]);
+  const [currentPackageName, setCurrentPackageName] = useState('');
+  const [activePackageId, setActivePackageId] = useState<string | null>(null);
+  const [currentItem, setCurrentItem] = useState({ clothingTypeId: '', quantity: '', weight: '' });
+  const [signatures, setSignatures] = useState({ clientSignature: '', laundrySignature: '' });
+
   const userUnit = units.find(u => u.id === user?.unitId);
   const isCleanArea = user?.sector === 'Área Limpa';
-  const rolType = isCleanArea ? 'Entrega' : 'Coleta';
-  const addItem = () => {
+  const isCliente = user?.role === 'cliente';
+
+  // Área Limpa → expedido, Cliente → precisa_ser_coletado
+  const getInitialStatus = (): ROLStatus => {
+    if (isCliente) return 'precisa_ser_coletado';
+    return 'expedido';
+  };
+
+  const rolType = isCliente ? 'Coleta' : (isCleanArea ? 'Entrega' : 'Coleta');
+
+  const addPackage = () => {
+    if (!currentPackageName.trim()) {
+      toast({ title: "Erro", description: "Informe o nome do pacote", variant: "destructive" });
+      return;
+    }
+    const newPkg: ROLPackage = { id: Date.now().toString(), name: currentPackageName.trim(), items: [] };
+    setPackages([...packages, newPkg]);
+    setActivePackageId(newPkg.id);
+    setCurrentPackageName('');
+  };
+
+  const removePackage = (id: string) => {
+    setPackages(packages.filter(p => p.id !== id));
+    if (activePackageId === id) setActivePackageId(packages.length > 1 ? packages.find(p => p.id !== id)?.id || null : null);
+  };
+
+  const addItemToPackage = () => {
+    if (!activePackageId) {
+      toast({ title: "Erro", description: "Selecione um pacote primeiro", variant: "destructive" });
+      return;
+    }
     if (!currentItem.clothingTypeId || !currentItem.quantity || !currentItem.weight) {
-      toast({
-        title: "Erro",
-        description: "Preencha todos os campos do item",
-        variant: "destructive"
-      });
+      toast({ title: "Erro", description: "Preencha todos os campos do item", variant: "destructive" });
       return;
     }
     const newItem: ROLItem = {
       id: Date.now().toString(),
       clothingTypeId: currentItem.clothingTypeId,
       quantity: parseInt(currentItem.quantity),
-      weight: parseFloat(currentItem.weight)
+      weight: parseFloat(currentItem.weight),
     };
-    setItems([...items, newItem]);
-    setCurrentItem({
-      clothingTypeId: '',
-      quantity: '',
-      weight: ''
-    });
+    setPackages(packages.map(p => p.id === activePackageId ? { ...p, items: [...p.items, newItem] } : p));
+    setCurrentItem({ clothingTypeId: '', quantity: '', weight: '' });
   };
-  const removeItem = (id: string) => {
-    setItems(items.filter(item => item.id !== id));
+
+  const removeItemFromPackage = (packageId: string, itemId: string) => {
+    setPackages(packages.map(p => p.id === packageId ? { ...p, items: p.items.filter(i => i.id !== itemId) } : p));
   };
+
+  const allItems = packages.flatMap(p => p.items);
+  const totalItems = allItems.reduce((sum, item) => sum + item.quantity, 0);
+  const totalWeight = allItems.reduce((sum, item) => sum + item.weight, 0);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
-    if (items.length === 0) {
-      toast({
-        title: "Erro",
-        description: "Adicione pelo menos um item ao ROL",
-        variant: "destructive"
-      });
+    if (packages.length === 0 || allItems.length === 0) {
+      toast({ title: "Erro", description: "Adicione pelo menos um pacote com itens", variant: "destructive" });
       return;
     }
+
     const newROL = addROL({
       date: new Date(),
       unitId: user.unitId,
-      sector: user.sector,
-      items: items,
+      sector: isCliente ? 'Área Suja' : user.sector,
+      packages,
+      items: allItems,
       weighingTime: new Date(),
       clientSignature: signatures.clientSignature,
       laundrySignature: signatures.laundrySignature,
-      userId: user.id
-    });
-    toast({
-      title: "Sucesso",
-      description: `ROL ${newROL.number} criado com sucesso`
+      userId: user.id,
+      status: getInitialStatus(),
     });
 
-    // Reset form
-    setItems([]);
-    setCurrentItem({
-      clothingTypeId: '',
-      quantity: '',
-      weight: ''
-    });
-    setSignatures({
-      clientSignature: '',
-      laundrySignature: ''
-    });
+    toast({ title: "Sucesso", description: `ROL ${newROL.number} criado com sucesso` });
+    setPackages([]);
+    setActivePackageId(null);
+    setCurrentItem({ clothingTypeId: '', quantity: '', weight: '' });
+    setSignatures({ clientSignature: '', laundrySignature: '' });
   };
+
   if (!user) return null;
-  return <div className="max-w-2xl mx-auto space-y-6">
+
+  return (
+    <div className="max-w-2xl mx-auto space-y-6">
       <div>
         <h1 className="text-3xl font-bold text-foreground">Criar Novo ROL de {rolType}</h1>
         <p className="text-muted-foreground">{userUnit?.name || 'Unidade não encontrada'}</p>
@@ -109,136 +118,144 @@ export const NewROL = () => {
       <Card>
         <CardHeader>
           <CardTitle>Informações Automáticas</CardTitle>
-          <CardDescription>
-            Dados preenchidos automaticamente baseados no seu perfil
-          </CardDescription>
+          <CardDescription>Dados preenchidos automaticamente baseados no seu perfil</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <Label>Data</Label>
-              <p className="text-sm bg-muted p-2 rounded">
-                {new Date().toLocaleDateString('pt-BR')}
-              </p>
+              <p className="text-sm bg-muted p-2 rounded">{new Date().toLocaleDateString('pt-BR')}</p>
             </div>
             <div>
               <Label>Horário da Pesagem</Label>
-              <p className="text-sm bg-muted p-2 rounded">
-                {new Date().toLocaleTimeString('pt-BR')}
-              </p>
+              <p className="text-sm bg-muted p-2 rounded">{new Date().toLocaleTimeString('pt-BR')}</p>
             </div>
-            
-            
           </div>
         </CardContent>
       </Card>
 
+      {/* Criar Pacote */}
       <Card>
         <CardHeader>
-          <CardTitle>Adicionar Item</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Package className="w-5 h-5" /> Pacotes</CardTitle>
+          <CardDescription>Crie pacotes e adicione itens dentro deles</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-            <div className="space-y-2">
-              <Label htmlFor="clothingType">Tipo de Roupa *</Label>
-              <Select value={currentItem.clothingTypeId} onValueChange={value => setCurrentItem({
-              ...currentItem,
-              clothingTypeId: value
-            })}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {clothingTypes.map(type => <SelectItem key={type.id} value={type.id}>
-                      {type.name}
-                    </SelectItem>)}
-                </SelectContent>
-              </Select>
+          <div className="flex gap-4 items-end">
+            <div className="flex-1 space-y-2">
+              <Label>Nome do Pacote *</Label>
+              <Input value={currentPackageName} onChange={e => setCurrentPackageName(e.target.value)} placeholder="Ex: Pacote 1, Lençóis..." />
             </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="quantity">Quantidade *</Label>
-              <Input id="quantity" type="number" min="1" value={currentItem.quantity} onChange={e => setCurrentItem({
-              ...currentItem,
-              quantity: e.target.value
-            })} placeholder="Qtd" />
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="weight">Peso (kg) *</Label>
-              <Input id="weight" type="number" step="0.1" min="0" value={currentItem.weight} onChange={e => setCurrentItem({
-              ...currentItem,
-              weight: e.target.value
-            })} placeholder="Peso" />
-            </div>
-
-            <Button onClick={addItem} type="button" className="flex items-center gap-2">
-              <Plus className="w-4 h-4" />
-              Adicionar
-            </Button>
+            <Button onClick={addPackage} type="button"><Plus className="w-4 h-4 mr-2" /> Criar Pacote</Button>
           </div>
+
+          {packages.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {packages.map(pkg => (
+                <div key={pkg.id} className="flex items-center gap-1">
+                  <Badge
+                    variant={activePackageId === pkg.id ? 'default' : 'outline'}
+                    className="cursor-pointer"
+                    onClick={() => setActivePackageId(pkg.id)}
+                  >
+                    {pkg.name} ({pkg.items.length} itens)
+                  </Badge>
+                  <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-destructive" onClick={() => removePackage(pkg.id)}>
+                    <Trash2 className="w-3 h-3" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
 
-      {items.length > 0 && <Card>
+      {/* Adicionar Item ao Pacote Ativo */}
+      {activePackageId && (
+        <Card>
           <CardHeader>
-            <CardTitle>Itens Adicionados ({items.length})</CardTitle>
+            <CardTitle>
+              Adicionar Item ao Pacote: {packages.find(p => p.id === activePackageId)?.name}
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
-              {items.map(item => {
-            const clothingType = clothingTypes.find(ct => ct.id === item.clothingTypeId);
-            return <div key={item.id} className="flex items-center justify-between p-3 border rounded-lg">
-                    <div className="grid grid-cols-3 gap-4 flex-1">
-                      <div>
-                        <p className="font-medium">{clothingType?.name}</p>
-                      </div>
-                      <div>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+              <div className="space-y-2">
+                <Label>Tipo de Roupa *</Label>
+                <Select value={currentItem.clothingTypeId} onValueChange={value => setCurrentItem({ ...currentItem, clothingTypeId: value })}>
+                  <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                  <SelectContent>
+                    {clothingTypes.map(type => <SelectItem key={type.id} value={type.id}>{type.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Quantidade *</Label>
+                <Input type="number" min="1" value={currentItem.quantity} onChange={e => setCurrentItem({ ...currentItem, quantity: e.target.value })} placeholder="Qtd" />
+              </div>
+              <div className="space-y-2">
+                <Label>Peso (kg) *</Label>
+                <Input type="number" step="0.1" min="0" value={currentItem.weight} onChange={e => setCurrentItem({ ...currentItem, weight: e.target.value })} placeholder="Peso" />
+              </div>
+              <Button onClick={addItemToPackage} type="button"><Plus className="w-4 h-4 mr-2" /> Adicionar</Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Lista de Pacotes e Itens */}
+      {packages.some(p => p.items.length > 0) && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Resumo dos Pacotes</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {packages.filter(p => p.items.length > 0).map(pkg => (
+              <div key={pkg.id} className="border rounded-lg p-4 space-y-2">
+                <h4 className="font-semibold flex items-center gap-2">
+                  <Package className="w-4 h-4" /> {pkg.name}
+                </h4>
+                {pkg.items.map(item => {
+                  const ct = clothingTypes.find(c => c.id === item.clothingTypeId);
+                  return (
+                    <div key={item.id} className="flex items-center justify-between pl-6">
+                      <div className="grid grid-cols-3 gap-4 flex-1">
+                        <p className="font-medium">{ct?.name}</p>
                         <p className="text-sm text-muted-foreground">Qtd: {item.quantity}</p>
-                      </div>
-                      <div>
                         <p className="text-sm text-muted-foreground">Peso: {item.weight}kg</p>
                       </div>
+                      <Button variant="outline" size="sm" onClick={() => removeItemFromPackage(pkg.id, item.id)} className="text-destructive hover:text-destructive">
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                     </div>
-                    <Button variant="outline" size="sm" onClick={() => removeItem(item.id)} className="text-destructive hover:text-destructive">
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>;
-          })}
-              
-              <div className="border-t pt-3 mt-3">
-                <div className="grid grid-cols-2 gap-4 text-sm font-medium">
-                  <div>Total de Itens: {items.reduce((sum, item) => sum + item.quantity, 0)}</div>
-                  <div>Peso Total: {items.reduce((sum, item) => sum + item.weight, 0).toFixed(1)}kg</div>
-                </div>
+                  );
+                })}
+              </div>
+            ))}
+            <div className="border-t pt-3">
+              <div className="grid grid-cols-2 gap-4 text-sm font-medium">
+                <div>Total de Itens: {totalItems}</div>
+                <div>Peso Total: {totalWeight.toFixed(1)}kg</div>
               </div>
             </div>
           </CardContent>
-        </Card>}
+        </Card>
+      )}
 
       <Card>
-        <CardHeader>
-          <CardTitle>Assinaturas</CardTitle>
-        </CardHeader>
+        <CardHeader><CardTitle>Assinaturas</CardTitle></CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-6">
-              <SignatureCanvas label="Assinatura do Cliente" onSignatureChange={signature => setSignatures({
-              ...signatures,
-              clientSignature: signature
-            })} />
-              
-              <SignatureCanvas label="Assinatura da Lavanderia" onSignatureChange={signature => setSignatures({
-              ...signatures,
-              laundrySignature: signature
-            })} />
+              <SignatureCanvas label="Assinatura do Cliente" onSignatureChange={signature => setSignatures({ ...signatures, clientSignature: signature })} />
+              <SignatureCanvas label="Assinatura da Lavanderia" onSignatureChange={signature => setSignatures({ ...signatures, laundrySignature: signature })} />
             </div>
-
-            <Button type="submit" className="w-full" disabled={items.length === 0}>
-              Criar ROL de {rolType} ({items.length} itens)
+            <Button type="submit" className="w-full" disabled={allItems.length === 0}>
+              Criar ROL de {rolType} ({packages.length} pacotes, {totalItems} itens)
             </Button>
           </form>
         </CardContent>
       </Card>
-    </div>;
+    </div>
+  );
 };
