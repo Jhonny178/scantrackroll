@@ -9,6 +9,7 @@ import { NewROL } from "./user/NewROL";
 import { ROLList } from "./user/ROLList";
 import { Downloads } from "./user/Downloads";
 import { SupervisorDashboard } from "./supervisor/SupervisorDashboard";
+import { MotoristaPanel } from "./motorista/MotoristaPanel";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 
@@ -16,6 +17,7 @@ const Index = () => {
   const { isAuthenticated, user } = useAuth();
   const [activeTab, setActiveTab] = useState(() => {
     if (user?.role === 'supervisor') return 'supervisor-dashboard';
+    if (user?.role === 'motorista') return 'motorista-panel';
     return 'dashboard';
   });
 
@@ -24,6 +26,8 @@ const Index = () => {
     if (isAuthenticated && user) {
       if (user.role === 'supervisor') {
         setActiveTab('supervisor-dashboard');
+      } else if (user.role === 'motorista') {
+        setActiveTab('motorista-panel');
       } else {
         setActiveTab('dashboard');
       }
@@ -52,8 +56,12 @@ const Index = () => {
         return <Downloads />;
       case 'supervisor-dashboard':
         return <SupervisorDashboard />;
+      case 'motorista-panel':
+        return <MotoristaPanel />;
       default:
-        return user?.role === 'supervisor' ? <SupervisorDashboard /> : <Dashboard />;
+        if (user?.role === 'supervisor') return <SupervisorDashboard />;
+        if (user?.role === 'motorista') return <MotoristaPanel />;
+        return <Dashboard />;
     }
   };
 

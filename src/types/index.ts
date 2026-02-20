@@ -3,7 +3,7 @@ export interface User {
   name: string;
   email: string;
   password: string;
-  role: 'admin' | 'user' | 'supervisor';
+  role: 'admin' | 'user' | 'supervisor' | 'motorista';
   unitId: string;
   sector: 'Área Limpa' | 'Área Suja';
   createdAt: Date;

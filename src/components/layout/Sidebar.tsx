@@ -8,7 +8,8 @@ import {
   Settings, 
   Users, 
   Building, 
-  ShirtIcon 
+  ShirtIcon,
+  Truck
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -38,9 +39,14 @@ export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
     { id: 'supervisor-dashboard', label: 'Supervisão ROLs', icon: Settings },
   ];
 
+  const motoristaMenuItems = [
+    { id: 'motorista-panel', label: 'Entregas', icon: Truck },
+  ];
+
   const getMenuItems = () => {
     if (user?.role === 'admin') return adminMenuItems;
     if (user?.role === 'supervisor') return supervisorMenuItems;
+    if (user?.role === 'motorista') return motoristaMenuItems;
     return userMenuItems;
   };
 
