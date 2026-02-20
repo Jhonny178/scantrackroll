@@ -41,7 +41,8 @@ export const Header = () => {
             <DropdownMenuItem className="text-sm">
               <strong>Perfil:</strong> {
                 user.role === 'admin' ? 'Administrador' : 
-                user.role === 'supervisor' ? 'Supervisor' : 'Usuário'
+                user.role === 'supervisor' ? 'Supervisor' :
+                user.role === 'motorista' ? 'Motorista' : 'Usuário'
               }
             </DropdownMenuItem>
             <DropdownMenuItem className="text-sm">

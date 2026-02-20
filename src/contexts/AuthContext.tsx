@@ -69,6 +69,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           sector: 'Área Limpa',
           createdAt: new Date(),
         },
+        {
+          id: '5',
+          name: 'Pedro Motorista',
+          email: 'motorista@hospital.com',
+          password: 'br123',
+          role: 'motorista',
+          unitId: '1',
+          sector: 'Área Limpa',
+          createdAt: new Date(),
+        },
       ];
       localStorage.setItem('rol_users', JSON.stringify(mockUsers));
     }
