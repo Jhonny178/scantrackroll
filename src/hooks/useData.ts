@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Unit, ClothingType, ROL, User, ROLStatus } from '@/types';
+import { Unit, ClothingType, ROL, User, ROLStatus, ROLStatusChange } from '@/types';
 
 export const useData = () => {
   const [units, setUnits] = useState<Unit[]>([]);
@@ -66,8 +66,18 @@ export const useData = () => {
     return newROL;
   };
 
-  const updateROLStatus = (rolId: string, status: ROLStatus) => {
-    const updatedRols = rols.map(rol => rol.id === rolId ? { ...rol, status } : rol);
+  const updateROLStatus = (rolId: string, status: ROLStatus, changedBy?: string, changedByName?: string) => {
+    const statusChange: ROLStatusChange = {
+      status,
+      changedBy: changedBy || '',
+      changedByName: changedByName || '',
+      changedAt: new Date(),
+    };
+    const updatedRols = rols.map(rol => rol.id === rolId ? {
+      ...rol,
+      status,
+      statusHistory: [...(rol.statusHistory || []), statusChange],
+    } : rol);
     setRols(updatedRols);
     localStorage.setItem('rol_rols', JSON.stringify(updatedRols));
   };

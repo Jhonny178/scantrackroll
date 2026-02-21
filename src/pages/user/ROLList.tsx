@@ -24,7 +24,7 @@ export const ROLList = () => {
   const [selectedROL, setSelectedROL] = useState<any>(null);
 
   // Filter ROLs based on user role
-  const userRols = user?.role === 'admin' ? rols : rols.filter(rol => rol.userId === user?.id);
+  const userRols = (user?.role === 'admin' || user?.role === 'supervisor') ? rols : rols.filter(rol => rol.userId === user?.id);
 
   // Apply filters
   const filteredRols = userRols.filter(rol => {

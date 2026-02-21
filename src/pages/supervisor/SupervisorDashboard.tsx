@@ -2,245 +2,276 @@ import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ROL, Unit } from "@/types";
-import { CalendarDays, FileText, Weight, Users } from "lucide-react";
-import { format, startOfDay, endOfDay, startOfMonth, endOfMonth, isWithinInterval } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { ROL } from "@/types";
+import { CalendarDays, FileText, Weight, Users, Eye, Search, History, Package } from "lucide-react";
+import { useData } from "@/hooks/useData";
+import { QRCodeSVG } from 'qrcode.react';
+
+const statusLabel: Record<string, string> = {
+  expedido: 'Expedido',
+  em_transporte: 'Em Transporte',
+  recepcionado: 'Recepcionado',
+  precisa_ser_coletado: 'Precisa ser Coletado',
+  coletado: 'Coletado',
+  recebido_para_lavagem: 'Recebido para Lavagem',
+};
+
+const statusColor: Record<string, string> = {
+  expedido: 'bg-blue-100 text-blue-800 border-blue-300',
+  em_transporte: 'bg-yellow-100 text-yellow-800 border-yellow-300',
+  recepcionado: 'bg-green-100 text-green-800 border-green-300',
+  precisa_ser_coletado: 'bg-orange-100 text-orange-800 border-orange-300',
+  coletado: 'bg-purple-100 text-purple-800 border-purple-300',
+  recebido_para_lavagem: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+};
 
 export const SupervisorDashboard = () => {
-  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const { rols, units, users, clothingTypes } = useData();
+  const [selectedROL, setSelectedROL] = useState<ROL | null>(null);
+  const [filterStatus, setFilterStatus] = useState('all');
+  const [filterUnit, setFilterUnit] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
 
-  // Mock data - em um cenário real, viria do backend
-  const units: Unit[] = JSON.parse(localStorage.getItem('rol_units') || '[]');
-  const rols: ROL[] = JSON.parse(localStorage.getItem('rol_rols') || '[]');
-
-  const today = new Date();
-  const todayStart = startOfDay(today);
-  const todayEnd = endOfDay(today);
-
-  const selectedMonthStart = startOfMonth(new Date(selectedYear, selectedMonth));
-  const selectedMonthEnd = endOfMonth(new Date(selectedYear, selectedMonth));
-
-  // ROLs do dia atual
-  const todayROLs = useMemo(() => {
-    return rols.filter(rol => 
-      isWithinInterval(new Date(rol.date), { start: todayStart, end: todayEnd })
-    );
-  }, [rols, todayStart, todayEnd]);
-
-  // ROLs do mês selecionado
-  const monthROLs = useMemo(() => {
-    return rols.filter(rol => 
-      isWithinInterval(new Date(rol.date), { start: selectedMonthStart, end: selectedMonthEnd })
-    );
-  }, [rols, selectedMonthStart, selectedMonthEnd]);
-
-  // Agrupar ROLs por unidade
-  const groupROLsByUnit = (rolsList: ROL[]) => {
-    return units.map(unit => ({
-      unit,
-      rols: rolsList.filter(rol => rol.unitId === unit.id),
-      totalWeight: rolsList
-        .filter(rol => rol.unitId === unit.id)
-        .reduce((total, rol) => total + rol.items.reduce((sum, item) => sum + item.weight, 0), 0)
-    }));
+  const getUserName = (userId: string) => {
+    const u = users.find(user => user.id === userId);
+    return u?.name || 'N/A';
   };
 
-  const todayByUnit = groupROLsByUnit(todayROLs);
-  const monthByUnit = groupROLsByUnit(monthROLs);
+  const getUnitName = (unitId: string) => units.find(u => u.id === unitId)?.name || 'N/A';
 
-  const months = [
-    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
-  ];
+  const filteredRols = useMemo(() => {
+    return rols.filter(rol => {
+      const matchesStatus = filterStatus === 'all' || rol.status === filterStatus;
+      const matchesUnit = filterUnit === 'all' || rol.unitId === filterUnit;
+      const matchesSearch = searchTerm === '' || 
+        rol.number.includes(searchTerm) || 
+        getUserName(rol.userId).toLowerCase().includes(searchTerm.toLowerCase());
+      return matchesStatus && matchesUnit && matchesSearch;
+    });
+  }, [rols, filterStatus, filterUnit, searchTerm]);
 
-  const years = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - 2 + i);
+  const stats = useMemo(() => ({
+    total: rols.length,
+    expedido: rols.filter(r => r.status === 'expedido').length,
+    em_transporte: rols.filter(r => r.status === 'em_transporte').length,
+    recepcionado: rols.filter(r => r.status === 'recepcionado').length,
+  }), [rols]);
+
+  const getTransporter = (rol: ROL) => {
+    const transportEvent = rol.statusHistory?.find(h => h.status === 'em_transporte');
+    return transportEvent?.changedByName || '-';
+  };
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold text-foreground">Supervisão de ROLs</h1>
-        <p className="text-muted-foreground">Gestão de todos os ROLs por unidade</p>
+        <p className="text-muted-foreground">Visão completa de todos os ROLs do sistema</p>
       </div>
 
-      {/* Cards de resumo */}
+      {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">ROLs Hoje</CardTitle>
-            <CalendarDays className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{todayROLs.length}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Peso Total Hoje</CardTitle>
-            <Weight className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {todayROLs.reduce((total, rol) => 
-                total + rol.items.reduce((sum, item) => sum + item.weight, 0), 0
-              ).toFixed(1)} kg
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Unidades Ativas</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {new Set(todayROLs.map(rol => rol.unitId)).size}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">ROLs no Mês</CardTitle>
+            <CardTitle className="text-sm font-medium">Total de ROLs</CardTitle>
             <FileText className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{monthROLs.length}</div>
-          </CardContent>
+          <CardContent><div className="text-2xl font-bold">{stats.total}</div></CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Expedidos</CardTitle>
+            <CalendarDays className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent><div className="text-2xl font-bold">{stats.expedido}</div></CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Em Transporte</CardTitle>
+            <Weight className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent><div className="text-2xl font-bold">{stats.em_transporte}</div></CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Recepcionados</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent><div className="text-2xl font-bold">{stats.recepcionado}</div></CardContent>
         </Card>
       </div>
 
-      <Tabs defaultValue="today" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="today">ROLs de Hoje</TabsTrigger>
-          <TabsTrigger value="month">ROLs por Mês</TabsTrigger>
-        </TabsList>
+      {/* Filters */}
+      <Card>
+        <CardHeader><CardTitle className="flex items-center gap-2"><Search className="w-4 h-4" /> Filtros</CardTitle></CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <Label>Buscar</Label>
+              <Input placeholder="Número do ROL ou criador..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label>Status</Label>
+              <Select value={filterStatus} onValueChange={setFilterStatus}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos</SelectItem>
+                  {Object.entries(statusLabel).map(([key, label]) => (
+                    <SelectItem key={key} value={key}>{label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Unidade</Label>
+              <Select value={filterUnit} onValueChange={setFilterUnit}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todas</SelectItem>
+                  {units.map(u => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
-        <TabsContent value="today" className="space-y-4">
-          <div className="grid gap-4">
-            {todayByUnit.map(({ unit, rols, totalWeight }) => (
-              <Card key={unit.id}>
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-lg">{unit.name}</CardTitle>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant="secondary">{rols.length} ROLs</Badge>
-                      <Badge variant="outline">{totalWeight.toFixed(1)} kg</Badge>
+      {/* ROL Table */}
+      <Card>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Número</TableHead>
+              <TableHead>Data</TableHead>
+              <TableHead>Unidade</TableHead>
+              <TableHead>Criado por</TableHead>
+              <TableHead>Transportador</TableHead>
+              <TableHead>Pacotes</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Ações</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredRols.map(rol => (
+              <TableRow key={rol.id}>
+                <TableCell className="font-medium">#{rol.number}</TableCell>
+                <TableCell>{new Date(rol.date).toLocaleDateString('pt-BR')}</TableCell>
+                <TableCell>{getUnitName(rol.unitId)}</TableCell>
+                <TableCell>{rol.userName || getUserName(rol.userId)}</TableCell>
+                <TableCell>{getTransporter(rol)}</TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-1">
+                    <Package className="w-4 h-4" />{rol.packages?.length || 0}
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <Badge className={statusColor[rol.status] || ''}>
+                    {statusLabel[rol.status] || rol.status}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  <Button size="sm" variant="outline" onClick={() => setSelectedROL(rol)}>
+                    <Eye className="w-4 h-4 mr-1" /> Detalhes
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+            {filteredRols.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
+                  Nenhum ROL encontrado.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </Card>
+
+      {/* Detail Dialog */}
+      <Dialog open={!!selectedROL} onOpenChange={(open) => { if (!open) setSelectedROL(null); }}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>ROL #{selectedROL?.number} - Detalhes Completos</DialogTitle>
+          </DialogHeader>
+          {selectedROL && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+                <div><span className="font-medium">Unidade:</span> {getUnitName(selectedROL.unitId)}</div>
+                <div><span className="font-medium">Setor:</span> {selectedROL.sector}</div>
+                <div><span className="font-medium">Data:</span> {new Date(selectedROL.date).toLocaleDateString('pt-BR')}</div>
+                <div><span className="font-medium">Criado por:</span> {selectedROL.userName || getUserName(selectedROL.userId)}</div>
+                <div><span className="font-medium">Status:</span> <Badge className={statusColor[selectedROL.status]}>{statusLabel[selectedROL.status]}</Badge></div>
+              </div>
+
+              {/* Packages with QR */}
+              <div className="space-y-3">
+                <h4 className="font-semibold flex items-center gap-2"><Package className="w-4 h-4" /> Pacotes</h4>
+                {selectedROL.packages?.map(pkg => (
+                  <div key={pkg.id} className="border rounded-lg p-4 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h5 className="font-medium">{pkg.name}</h5>
+                      <QRCodeSVG value={pkg.qrCode} size={64} />
+                    </div>
+                    {pkg.items.map(item => {
+                      const ct = clothingTypes.find(c => c.id === item.clothingTypeId);
+                      return (
+                        <div key={item.id} className="flex justify-between pl-4 text-sm">
+                          <span>{ct?.name || 'N/A'}</span>
+                          <span>{item.quantity} pç - {item.weight}kg</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+
+              {/* Status History */}
+              <div className="space-y-3">
+                <h4 className="font-semibold flex items-center gap-2"><History className="w-4 h-4" /> Histórico de Status</h4>
+                {(selectedROL.statusHistory || []).length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Sem histórico registrado.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {selectedROL.statusHistory.map((entry, idx) => (
+                      <div key={idx} className="flex items-center justify-between p-3 border rounded-lg text-sm">
+                        <div className="flex items-center gap-2">
+                          <Badge className={statusColor[entry.status]}>{statusLabel[entry.status]}</Badge>
+                          <span>por <strong>{entry.changedByName || 'Sistema'}</strong></span>
+                        </div>
+                        <span className="text-muted-foreground">
+                          {new Date(entry.changedAt).toLocaleString('pt-BR')}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Signatures */}
+              {(selectedROL.clientSignature || selectedROL.laundrySignature) && (
+                <div className="space-y-2">
+                  <h4 className="font-semibold">Assinaturas</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm font-medium mb-1">Cliente</p>
+                      {selectedROL.clientSignature ? <img src={selectedROL.clientSignature} alt="Assinatura" className="border rounded max-h-24" /> : <p className="text-muted-foreground text-sm">Sem assinatura</p>}
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium mb-1">Lavanderia</p>
+                      {selectedROL.laundrySignature ? <img src={selectedROL.laundrySignature} alt="Assinatura" className="border rounded max-h-24" /> : <p className="text-muted-foreground text-sm">Sem assinatura</p>}
                     </div>
                   </div>
-                </CardHeader>
-                <CardContent>
-                  {rols.length === 0 ? (
-                    <p className="text-muted-foreground text-center py-4">
-                      Nenhum ROL criado hoje nesta unidade
-                    </p>
-                  ) : (
-                    <div className="space-y-2">
-                      {rols.map(rol => (
-                        <div key={rol.id} className="flex items-center justify-between p-3 border rounded-lg">
-                          <div>
-                            <p className="font-medium">ROL #{rol.number}</p>
-                            <p className="text-sm text-muted-foreground">
-                              {format(new Date(rol.date), 'HH:mm', { locale: ptBR })} - {rol.sector}
-                            </p>
-                          </div>
-                          <div className="text-right">
-                            <p className="font-medium">
-                              {rol.items.reduce((sum, item) => sum + item.weight, 0).toFixed(1)} kg
-                            </p>
-                            <p className="text-sm text-muted-foreground">
-                              {rol.items.reduce((sum, item) => sum + item.quantity, 0)} itens
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </TabsContent>
-
-        <TabsContent value="month" className="space-y-4">
-          <div className="flex items-center space-x-4 mb-4">
-            <Select value={selectedMonth.toString()} onValueChange={(value) => setSelectedMonth(parseInt(value))}>
-              <SelectTrigger className="w-48">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {months.map((month, index) => (
-                  <SelectItem key={index} value={index.toString()}>
-                    {month}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Select value={selectedYear.toString()} onValueChange={(value) => setSelectedYear(parseInt(value))}>
-              <SelectTrigger className="w-32">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {years.map(year => (
-                  <SelectItem key={year} value={year.toString()}>
-                    {year}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="grid gap-4">
-            {monthByUnit.map(({ unit, rols, totalWeight }) => (
-              <Card key={unit.id}>
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-lg">{unit.name}</CardTitle>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant="secondary">{rols.length} ROLs</Badge>
-                      <Badge variant="outline">{totalWeight.toFixed(1)} kg</Badge>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  {rols.length === 0 ? (
-                    <p className="text-muted-foreground text-center py-4">
-                      Nenhum ROL neste período para esta unidade
-                    </p>
-                  ) : (
-                    <div className="space-y-2">
-                      {rols.map(rol => (
-                        <div key={rol.id} className="flex items-center justify-between p-3 border rounded-lg">
-                          <div>
-                            <p className="font-medium">ROL #{rol.number}</p>
-                            <p className="text-sm text-muted-foreground">
-                              {format(new Date(rol.date), 'dd/MM/yyyy HH:mm', { locale: ptBR })} - {rol.sector}
-                            </p>
-                          </div>
-                          <div className="text-right">
-                            <p className="font-medium">
-                              {rol.items.reduce((sum, item) => sum + item.weight, 0).toFixed(1)} kg
-                            </p>
-                            <p className="text-sm text-muted-foreground">
-                              {rol.items.reduce((sum, item) => sum + item.quantity, 0)} itens
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </TabsContent>
-      </Tabs>
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
