@@ -40,7 +40,7 @@ export const NewROL = () => {
       toast({ title: "Erro", description: "Informe o nome do pacote", variant: "destructive" });
       return;
     }
-    const newPkg: ROLPackage = { id: Date.now().toString(), name: currentPackageName.trim(), items: [] };
+    const newPkg: ROLPackage = { id: Date.now().toString(), name: currentPackageName.trim(), items: [], qrCode: `PKG-${Date.now()}-${Math.random().toString(36).substr(2, 9)}` };
     setPackages([...packages, newPkg]);
     setActivePackageId(newPkg.id);
     setCurrentPackageName('');
@@ -96,7 +96,14 @@ export const NewROL = () => {
       clientSignature: signatures.clientSignature,
       laundrySignature: signatures.laundrySignature,
       userId: user.id,
+      userName: user.name,
       status: getInitialStatus(),
+      statusHistory: [{
+        status: getInitialStatus(),
+        changedBy: user.id,
+        changedByName: user.name,
+        changedAt: new Date(),
+      }],
     });
 
     toast({ title: "Sucesso", description: `ROL ${newROL.number} criado com sucesso` });

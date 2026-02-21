@@ -3,19 +3,21 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useData } from "@/hooks/useData";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Package, ShirtIcon } from "lucide-react";
 
 export const AreaSujaReception = () => {
   const { rols, units, updateROLStatus } = useData();
-  const { toast } = useToast();
+  const { user } = useAuth();
 
   const rolsColetados = rols.filter(r => r.status === 'coletado');
 
   const getUnitName = (unitId: string) => units.find(u => u.id === unitId)?.name || 'N/A';
+  const { toast } = useToast();
 
   const handleReceberParaLavagem = (rolId: string) => {
-    updateROLStatus(rolId, 'recebido_para_lavagem');
+    updateROLStatus(rolId, 'recebido_para_lavagem', user?.id, user?.name);
     toast({ title: "Sucesso", description: "ROL recebido para lavagem!" });
   };
 

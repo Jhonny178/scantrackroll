@@ -3,9 +3,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useData } from "@/hooks/useData";
-import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+import { useData } from "@/hooks/useData";
 import { ClipboardCheck, Package, FileText } from "lucide-react";
 
 export const ClientePanel = () => {
@@ -18,7 +18,8 @@ export const ClientePanel = () => {
   const getUnitName = (unitId: string) => units.find(u => u.id === unitId)?.name || 'N/A';
 
   const handleRecepcao = (rolId: string) => {
-    updateROLStatus(rolId, 'recepcionado');
+    updateROLStatus(rolId, 'recepcionado', user?.id, user?.name);
+    toast({ title: "Sucesso", description: "ROL recepcionado com sucesso!" });
     toast({ title: "Sucesso", description: "ROL recepcionado com sucesso!" });
   };
 

@@ -35,6 +35,14 @@ export interface ROLPackage {
   id: string;
   name: string;
   items: ROLItem[];
+  qrCode: string; // unique identifier for QR code
+}
+
+export interface ROLStatusChange {
+  status: ROLStatus;
+  changedBy: string; // user id
+  changedByName: string;
+  changedAt: Date;
 }
 
 export interface ROL {
@@ -50,7 +58,9 @@ export interface ROL {
   clientSignature?: string;
   laundrySignature?: string;
   userId: string;
+  userName?: string;
   status: ROLStatus;
+  statusHistory: ROLStatusChange[];
   createdAt: Date;
 }
 

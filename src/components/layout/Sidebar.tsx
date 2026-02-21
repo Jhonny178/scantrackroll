@@ -37,10 +37,12 @@ export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
 
   const supervisorMenuItems = [
     { id: 'supervisor-dashboard', label: 'Supervisão ROLs', icon: Settings },
+    { id: 'rol-list', label: 'Meus ROLs', icon: FileText },
   ];
 
   const motoristaMenuItems = [
     { id: 'motorista-panel', label: 'Entregas', icon: Truck },
+    { id: 'rol-list', label: 'Meus ROLs', icon: FileText },
   ];
 
   const clienteMenuItems = [
