@@ -38,6 +38,7 @@ export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
   const supervisorMenuItems = [
     { id: 'supervisor-dashboard', label: 'Supervisão ROLs', icon: Settings },
     { id: 'rol-list', label: 'Meus ROLs', icon: FileText },
+    { id: 'downloads', label: 'Downloads', icon: Download },
   ];
 
   const motoristaMenuItems = [

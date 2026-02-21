@@ -38,8 +38,8 @@ export const Downloads = () => {
 
   const generateIndividualPDF = (rol: any) => {
     const unit = units.find(u => u.id === rol.unitId);
-    const totalWeight = rol.items.reduce((sum: number, item: any) => sum + item.weight, 0);
-    const totalQuantity = rol.items.reduce((sum: number, item: any) => sum + item.quantity, 0);
+    const totalWeight = (rol.packages || []).reduce((sum: number, pkg: any) => sum + pkg.items.reduce((s: number, i: any) => s + i.weight, 0), 0);
+    const totalQuantity = (rol.packages || []).reduce((sum: number, pkg: any) => sum + pkg.items.reduce((s: number, i: any) => s + i.quantity, 0), 0);
     
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
@@ -65,28 +65,36 @@ export const Downloads = () => {
           <div class="info"><strong>Data:</strong> ${new Date(rol.date).toLocaleDateString('pt-BR')}</div>
           <div class="info"><strong>Unidade:</strong> ${unit?.name}</div>
           <div class="info"><strong>Setor:</strong> ${rol.sector}</div>
-          <div class="info"><strong>Itens:</strong></div>
-          <table border="1" style="width: 100%; margin: 10px 0; border-collapse: collapse;">
-            <thead>
-              <tr>
-                <th style="padding: 8px; background-color: #f2f2f2;">Tipo de Roupa</th>
-                <th style="padding: 8px; background-color: #f2f2f2;">Quantidade</th>
-                <th style="padding: 8px; background-color: #f2f2f2;">Peso (kg)</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rol.items.map(item => {
-                const clothingType = clothingTypes.find(ct => ct.id === item.clothingTypeId);
-                return `
+          <div class="info"><strong>Pacotes:</strong></div>
+          ${(rol.packages || []).map(pkg => `
+            <div style="border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin: 10px 0;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <h3 style="margin: 0;">${pkg.name}</h3>
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(pkg.qrCode)}" alt="QR Code" style="width: 80px; height: 80px;" />
+              </div>
+              <table border="1" style="width: 100%; border-collapse: collapse;">
+                <thead>
                   <tr>
-                    <td style="padding: 8px;">${clothingType?.name}</td>
-                    <td style="padding: 8px;">${item.quantity}</td>
-                    <td style="padding: 8px;">${item.weight}</td>
+                    <th style="padding: 8px; background-color: #f2f2f2;">Tipo de Roupa</th>
+                    <th style="padding: 8px; background-color: #f2f2f2;">Quantidade</th>
+                    <th style="padding: 8px; background-color: #f2f2f2;">Peso (kg)</th>
                   </tr>
-                `;
-              }).join('')}
-            </tbody>
-          </table>
+                </thead>
+                <tbody>
+                  ${pkg.items.map(item => {
+                    const clothingType = clothingTypes.find(ct => ct.id === item.clothingTypeId);
+                    return `
+                      <tr>
+                        <td style="padding: 8px;">${clothingType?.name}</td>
+                        <td style="padding: 8px;">${item.quantity}</td>
+                        <td style="padding: 8px;">${item.weight}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          `).join('')}
           <div class="info"><strong>Total de Itens:</strong> ${totalQuantity}</div>
           <div class="info"><strong>Peso Total:</strong> ${totalWeight.toFixed(1)} kg</div>
           <div class="info"><strong>Horário da Pesagem:</strong> ${new Date(rol.weighingTime).toLocaleString('pt-BR')}</div>
@@ -133,7 +141,7 @@ export const Downloads = () => {
           <div class="summary">
             <h3>Resumo</h3>
             <p><strong>Total de ROLs:</strong> ${filteredRols.length}</p>
-            <p><strong>Peso Total:</strong> ${filteredRols.reduce((sum, rol) => sum + rol.items.reduce((itemSum, item) => itemSum + item.weight, 0), 0).toFixed(1)} kg</p>
+            <p><strong>Peso Total:</strong> ${filteredRols.reduce((sum, rol) => sum + (rol.packages || []).reduce((pSum, pkg) => pSum + pkg.items.reduce((iSum, item) => iSum + item.weight, 0), 0), 0).toFixed(1)} kg</p>
           </div>
           <table>
             <thead>
@@ -141,7 +149,7 @@ export const Downloads = () => {
                 <th>ROL</th>
                 <th>Data</th>
                 <th>Unidade</th>
-                <th>Setor</th>
+                <th>Pacote</th>
                 <th>Tipo</th>
                 <th>Quantidade</th>
                 <th>Peso (kg)</th>
@@ -153,20 +161,22 @@ export const Downloads = () => {
     filteredRols.forEach(rol => {
       const unit = units.find(u => u.id === rol.unitId);
       
-      rol.items.forEach((item, index) => {
-        const clothingType = clothingTypes.find(ct => ct.id === item.clothingTypeId);
-        
-        content += `
-          <tr>
-            <td>${index === 0 ? rol.number : ''}</td>
-            <td>${index === 0 ? new Date(rol.date).toLocaleDateString('pt-BR') : ''}</td>
-            <td>${index === 0 ? unit?.name : ''}</td>
-            <td>${index === 0 ? rol.sector : ''}</td>
-            <td>${clothingType?.name}</td>
-            <td>${item.quantity}</td>
-            <td>${item.weight}</td>
-          </tr>
-        `;
+      (rol.packages || []).forEach((pkg, pIdx) => {
+        pkg.items.forEach((item, index) => {
+          const clothingType = clothingTypes.find(ct => ct.id === item.clothingTypeId);
+          
+          content += `
+            <tr>
+              <td>${pIdx === 0 && index === 0 ? rol.number : ''}</td>
+              <td>${pIdx === 0 && index === 0 ? new Date(rol.date).toLocaleDateString('pt-BR') : ''}</td>
+              <td>${pIdx === 0 && index === 0 ? unit?.name : ''}</td>
+              <td>${index === 0 ? pkg.name : ''}</td>
+              <td>${clothingType?.name}</td>
+              <td>${item.quantity}</td>
+              <td>${item.weight}</td>
+            </tr>
+          `;
+        });
       });
     });
     
@@ -258,8 +268,8 @@ export const Downloads = () => {
             <div className="grid gap-4">
               {filteredRols.map((rol) => {
                 const unit = units.find(u => u.id === rol.unitId);
-      const totalWeight = rol.items.reduce((sum, item) => sum + item.weight, 0);
-      const totalQuantity = rol.items.reduce((sum, item) => sum + item.quantity, 0);
+      const totalWeight = (rol.packages || []).reduce((sum, pkg) => sum + pkg.items.reduce((s, i) => s + i.weight, 0), 0);
+      const totalQuantity = (rol.packages || []).reduce((sum, pkg) => sum + pkg.items.reduce((s, i) => s + i.quantity, 0), 0);
                 
                 return (
                   <Card key={rol.id}>
@@ -274,7 +284,7 @@ export const Downloads = () => {
                         <div className="flex items-center space-x-4 text-sm text-muted-foreground">
                           <span>{new Date(rol.date).toLocaleDateString('pt-BR')}</span>
                           <span>{unit?.name}</span>
-                          <span>{rol.items.length} tipos</span>
+                          <span>{(rol.packages || []).length} pacotes</span>
                           <span>{totalWeight.toFixed(1)} kg</span>
                         </div>
                       </div>
