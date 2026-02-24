@@ -1,5 +1,5 @@
 export type UserRole = 'admin' | 'user' | 'supervisor' | 'motorista' | 'cliente';
-export type ROLStatus = 'expedido' | 'em_transporte' | 'recepcionado' | 'precisa_ser_coletado' | 'coletado' | 'recebido_para_lavagem';
+export type ROLStatus = 'em_aberto' | 'expedido' | 'em_transporte' | 'recepcionado' | 'precisa_ser_coletado' | 'coletado' | 'recebido_para_lavagem';
 
 export interface User {
   id: string;
@@ -8,7 +8,13 @@ export interface User {
   password: string;
   role: UserRole;
   unitId: string;
-  sector: 'Área Limpa' | 'Área Suja';
+  sectorId: string;
+  createdAt: Date;
+}
+
+export interface Sector {
+  id: string;
+  name: string;
   createdAt: Date;
 }
 
@@ -16,6 +22,7 @@ export interface Unit {
   id: string;
   name: string;
   locationId: string;
+  category: 'PLANTA' | 'CLIENTE';
   createdAt: Date;
 }
 
@@ -63,7 +70,7 @@ export interface ROL {
   number: string;
   date: Date;
   unitId: string;
-  sector: 'Área Limpa' | 'Área Suja';
+  sectorId: string;
   packages: ROLPackage[];
   /** @deprecated Use packages instead */
   items: ROLItem[];
@@ -81,7 +88,7 @@ export interface ROL {
 export interface AutoROLConfig {
   id: string;
   unitId: string;
-  sector: 'Área Limpa' | 'Área Suja';
+  sectorId: string;
   frequency: 'daily' | 'weekly';
   daysOfWeek?: number[]; // [0-6] where 0 is Sunday
   executionTime: string; // HH:mm

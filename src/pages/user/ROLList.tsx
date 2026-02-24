@@ -7,36 +7,64 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/contexts/AuthContext";
 import { useData } from "@/hooks/useData";
 import { Badge } from "@/components/ui/badge";
-import { Search, Download, Eye, Filter } from "lucide-react";
+import { Search, Download, Eye, Filter, Truck, PackageCheck } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { generateROLPDF } from "@/lib/pdf-utils";
-export const ROLList = () => {
+import { ROL } from "@/types";
+
+interface ROLListProps {
+  onEdit?: (id: string) => void;
+}
+
+export const ROLList = ({ onEdit }: ROLListProps) => {
   const {
     user
   } = useAuth();
   const {
     rols,
     units,
-    clothingTypes
+    clothingTypes,
+    sectors
   } = useData();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedUnit, setSelectedUnit] = useState('all');
   const [selectedSector, setSelectedSector] = useState('all');
-  const [selectedROL, setSelectedROL] = useState<any>(null);
+  const [selectedROL, setSelectedROL] = useState<ROL | null>(null);
 
-  // Filter ROLs based on user role
-  const userRols = (user?.role === 'admin' || user?.role === 'supervisor') ? rols : rols.filter(rol => rol.userId === user?.id);
+  // Filter ROLs based on user role and sector
+  const userRols = React.useMemo(() => {
+    if (!user) return [];
+    if (user.role === 'admin' || user.role === 'supervisor') return rols;
+    if (user.role === 'motorista') return rols.filter(rol => rol.userId === user.id || rol.status === 'em_transporte');
+
+    // Plant/Common users & Clients
+    return rols.filter(rol => {
+      // Expedição Users: See all ROLs from 'limpa-id' (Entrega) regardless of unit
+      if (user.sectorId === 'limpa-id' && rol.sectorId === 'limpa-id') return true;
+
+      // Clients: See only 'suja-id' (Coleta) ROLs for their respective unit
+      if (user.role === 'cliente') {
+        return rol.sectorId === 'suja-id' && rol.unitId === user.unitId;
+      }
+
+      // Default: See what they created or what matches their unit/sector if they are plant staff
+      if (rol.userId === user.id) return true;
+      if (user.sectorId === rol.sectorId && user.unitId === rol.unitId) return true;
+
+      return false;
+    });
+  }, [rols, user]);
 
   // Apply filters
   const filteredRols = userRols.filter(rol => {
     const hasMatchingClothingType = rol.items.some(item => clothingTypes.find(ct => ct.id === item.clothingTypeId)?.name.toLowerCase().includes(searchTerm.toLowerCase()));
     const matchesSearch = rol.number.toLowerCase().includes(searchTerm.toLowerCase()) || hasMatchingClothingType;
     const matchesUnit = selectedUnit === 'all' || rol.unitId === selectedUnit;
-    const matchesSector = selectedSector === 'all' || rol.sector === selectedSector;
+    const matchesSector = selectedSector === 'all' || rol.sectorId === selectedSector;
     return matchesSearch && matchesUnit && matchesSector;
   });
-  const handleDownloadPDF = (rol: any) => {
-    generateROLPDF(rol, units, clothingTypes);
+  const handleDownloadPDF = (rol: ROL) => {
+    generateROLPDF(rol, units, clothingTypes, sectors);
   };
   return <div className="space-y-6">
     <div>
@@ -84,12 +112,11 @@ export const ROLList = () => {
             <Label htmlFor="sector">Setor</Label>
             <Select value={selectedSector} onValueChange={setSelectedSector}>
               <SelectTrigger>
-                <SelectValue />
+                <SelectValue placeholder="Todos os Setores" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todos os Setores</SelectItem>
-                <SelectItem value="Área Limpa">Área Limpa</SelectItem>
-                <SelectItem value="Área Suja">Área Suja</SelectItem>
+                {sectors.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -103,7 +130,7 @@ export const ROLList = () => {
         const unit = units.find(u => u.id === rol.unitId);
         const totalWeight = rol.items.reduce((sum, item) => sum + item.weight, 0);
         const totalQuantity = rol.items.reduce((sum, item) => sum + item.quantity, 0);
-        const rolType = rol.sector === 'Área Limpa' ? 'Entrega' : 'Coleta';
+        const rolType = rol.sectorId === 'limpa-id' ? 'Entrega' : 'Coleta';
         return <Card key={rol.id}>
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
@@ -111,9 +138,15 @@ export const ROLList = () => {
                 <div className="flex items-center space-x-2">
                   <h3 className="text-lg font-semibold">ROL {rol.number}</h3>
 
-                  <Badge variant="outline" className="bg-primary/10 text-primary border-primary">
-                    {rolType}
-                  </Badge>
+                  {rol.sectorId === 'limpa-id' ? (
+                    <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                      <Truck className="w-3 h-3 mr-1" /> Entrega
+                    </Badge>
+                  ) : (
+                    <Badge variant="outline" className="bg-orange-50 text-orange-700 border-orange-200">
+                      <PackageCheck className="w-3 h-3 mr-1" /> Coleta
+                    </Badge>
+                  )}
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                   <div>
@@ -151,9 +184,15 @@ export const ROLList = () => {
                       <div className="grid grid-cols-2 gap-4">
                         <div>
                           <Label>Tipo</Label>
-                          <Badge variant="outline" className="bg-primary/10 text-primary border-primary">
-                            {selectedROL.sector === 'Área Limpa' ? 'Entrega' : 'Coleta'}
-                          </Badge>
+                          {selectedROL.sectorId === 'limpa-id' ? (
+                            <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                              <Truck className="w-3 h-3 mr-1" /> Entrega
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="bg-orange-50 text-orange-700 border-orange-200">
+                              <PackageCheck className="w-3 h-3 mr-1" /> Coleta
+                            </Badge>
+                          )}
                         </div>
                         <div>
                           <Label>Data</Label>
@@ -169,14 +208,14 @@ export const ROLList = () => {
                         </div>
                         <div>
                           <Label>Setor</Label>
-                          <Badge className={selectedROL.sector === 'Área Limpa' ? 'bg-success' : 'bg-warning'}>
-                            {selectedROL.sector}
+                          <Badge className={selectedROL.sectorId === 'limpa-id' ? 'bg-success' : 'bg-warning'}>
+                            {sectors.find(s => s.id === selectedROL.sectorId)?.name || 'N/A'}
                           </Badge>
                         </div>
                         <div className="col-span-2">
                           <Label>Itens do ROL</Label>
                           <div className="mt-2 space-y-2">
-                            {selectedROL.items.map((item: any, index: number) => {
+                            {selectedROL.items.map((item, index) => {
                               const clothingType = clothingTypes.find(ct => ct.id === item.clothingTypeId);
                               return <div key={index} className="flex justify-between p-2 border rounded">
                                 <span>{clothingType?.name}</span>
@@ -184,7 +223,7 @@ export const ROLList = () => {
                               </div>;
                             })}
                             <div className="border-t pt-2 font-medium">
-                              Total: {selectedROL.items.reduce((sum: number, item: any) => sum + item.quantity, 0)} peças - {selectedROL.items.reduce((sum: number, item: any) => sum + item.weight, 0).toFixed(1)}kg
+                              Total: {selectedROL.items.reduce((sum, item) => sum + item.quantity, 0)} peças - {selectedROL.items.reduce((sum, item) => sum + item.weight, 0).toFixed(1)}kg
                             </div>
                           </div>
                         </div>
@@ -215,6 +254,13 @@ export const ROLList = () => {
                   <Download className="h-4 w-4 mr-2" />
                   PDF
                 </Button>
+
+                {rol.status === 'em_aberto' && onEdit && (
+                  <Button size="sm" variant="secondary" onClick={() => onEdit(rol.id)}>
+                    <Eye className="h-4 w-4 mr-2" />
+                    Preencher
+                  </Button>
+                )}
               </div>
             </div>
           </CardContent>

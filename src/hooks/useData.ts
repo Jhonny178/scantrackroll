@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Unit, ClothingType, ROL, User, ROLStatus, ROLStatusChange, PackageType, Location, AutoROLConfig } from '@/types';
+import { Unit, ClothingType, ROL, User, ROLStatus, ROLStatusChange, PackageType, Location, AutoROLConfig, Sector } from '@/types';
 
 export const useData = () => {
   const [units, setUnits] = useState<Unit[]>([]);
   const [clothingTypes, setClothingTypes] = useState<ClothingType[]>([]);
   const [packageTypes, setPackageTypes] = useState<PackageType[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [sectors, setSectors] = useState<Sector[]>([]);
   const [autoROLConfigs, setAutoROLConfigs] = useState<AutoROLConfig[]>([]);
   const [rols, setRols] = useState<ROL[]>([]);
   const [users, setUsers] = useState<User[]>([]);
@@ -20,9 +21,65 @@ export const useData = () => {
       currentLocations = [manaus];
       localStorage.setItem('rol_locations', JSON.stringify(currentLocations));
 
-      // Migrate existing units to Manaus
-      currentUnits = currentUnits.map(u => ({ ...u, locationId: u.locationId || 'manaus-id' }));
+      // Migrate existing units to Manaus and add PLANTA category
+      currentUnits = currentUnits.map(u => ({
+        ...u,
+        locationId: u.locationId || 'manaus-id',
+        category: u.category || 'PLANTA'
+      }));
       localStorage.setItem('rol_units', JSON.stringify(currentUnits));
+    } else {
+      // Even if location exists, ensure all units have a category (migration for existing units)
+      const migratedUnits = currentUnits.map(u => ({
+        ...u,
+        category: u.category || 'PLANTA'
+      }));
+      if (JSON.stringify(migratedUnits) !== JSON.stringify(currentUnits)) {
+        currentUnits = migratedUnits;
+        localStorage.setItem('rol_units', JSON.stringify(currentUnits));
+      }
+    }
+
+    // Sectors Migration
+    let currentSectors: Sector[] = JSON.parse(localStorage.getItem('rol_sectors') || '[]');
+    let currentRols: ROL[] = JSON.parse(localStorage.getItem('rol_rols') || '[]');
+    let currentAutoConfigs: AutoROLConfig[] = JSON.parse(localStorage.getItem('rol_auto_configs') || '[]');
+
+    if (currentSectors.length === 0) {
+      const suja: Sector = { id: 'suja-id', name: 'Coleta', createdAt: new Date() };
+      const limpa: Sector = { id: 'limpa-id', name: 'Expedição', createdAt: new Date() };
+      currentSectors = [suja, limpa];
+      localStorage.setItem('rol_sectors', JSON.stringify(currentSectors));
+
+      // Migrate existing ROLs and Configs to use IDs
+      currentRols = currentRols.map((rol) => {
+        const anyRol = rol as ROL & { sector?: string };
+        if (anyRol.sector === 'Área Suja' || anyRol.sector === 'Coleta') return { ...rol, sectorId: 'suja-id' };
+        if (anyRol.sector === 'Área Limpa' || anyRol.sector === 'Expedição') return { ...rol, sectorId: 'limpa-id' };
+        return { ...rol, sectorId: anyRol.sectorId || 'suja-id' };
+      });
+      localStorage.setItem('rol_rols', JSON.stringify(currentRols));
+
+      currentAutoConfigs = currentAutoConfigs.map((config) => {
+        const anyConfig = config as AutoROLConfig & { sector?: string };
+        if (anyConfig.sector === 'Área Suja' || anyConfig.sector === 'Coleta') return { ...config, sectorId: 'suja-id' };
+        if (anyConfig.sector === 'Área Limpa' || anyConfig.sector === 'Expedição') return { ...config, sectorId: 'limpa-id' };
+        return { ...config, sectorId: anyConfig.sectorId || 'suja-id' };
+      });
+      localStorage.setItem('rol_auto_configs', JSON.stringify(currentAutoConfigs));
+
+      // Migrate existing Users to use IDs
+      let currentUsersInMigration: User[] = JSON.parse(localStorage.getItem('rol_users') || '[]');
+      currentUsersInMigration = currentUsersInMigration.map((user) => {
+        const anyUser = user as User & { sector?: string };
+        const { sector: _, ...userWithoutSector } = anyUser;
+        const mappedUser = { ...userWithoutSector } as User;
+        if (anyUser.sector === 'Área Suja' || anyUser.sector === 'Coleta') mappedUser.sectorId = 'suja-id';
+        else if (anyUser.sector === 'Área Limpa' || anyUser.sector === 'Expedição') mappedUser.sectorId = 'limpa-id';
+        else mappedUser.sectorId = anyUser.sectorId || 'suja-id';
+        return mappedUser;
+      });
+      localStorage.setItem('rol_users', JSON.stringify(currentUsersInMigration));
     }
 
     if (!localStorage.getItem('rol_auto_configs')) {
@@ -33,8 +90,9 @@ export const useData = () => {
     setClothingTypes(JSON.parse(localStorage.getItem('rol_clothing_types') || '[]'));
     setPackageTypes(JSON.parse(localStorage.getItem('rol_package_types') || '[]'));
     setLocations(currentLocations);
-    setAutoROLConfigs(JSON.parse(localStorage.getItem('rol_auto_configs') || '[]'));
-    setRols(JSON.parse(localStorage.getItem('rol_rols') || '[]'));
+    setSectors(currentSectors);
+    setAutoROLConfigs(currentAutoConfigs);
+    setRols(currentRols);
     setUsers(JSON.parse(localStorage.getItem('rol_users') || '[]'));
 
     // Check for Auto ROL creation
@@ -42,7 +100,7 @@ export const useData = () => {
     const now = new Date();
     const todayStr = now.toISOString().split('T')[0];
     let createdAny = false;
-    let updatedConfigs = [...configs];
+    const updatedConfigs = [...configs];
 
     configs.forEach((config, index) => {
       if (!config.isActive) return;
@@ -64,15 +122,15 @@ export const useData = () => {
           number: nextNumber,
           date: new Date(),
           unitId: config.unitId,
-          sector: config.sector,
+          sectorId: config.sectorId,
           packages: [],
           items: [],
           weighingTime: new Date(),
           userId: 'system',
           userName: 'Sistema (Automático)',
-          status: config.sector === 'Área Limpa' ? 'expedido' : 'precisa_ser_coletado',
+          status: 'em_aberto', // Auto-created ROLs now start as 'em_aberto'
           statusHistory: [{
-            status: config.sector === 'Área Limpa' ? 'expedido' : 'precisa_ser_coletado',
+            status: 'em_aberto',
             changedBy: 'system',
             changedByName: 'Sistema (Automático)',
             changedAt: new Date(),
@@ -103,10 +161,17 @@ export const useData = () => {
   };
 
   const addLocation = (location: Omit<Location, 'id' | 'createdAt'>) => {
-    const newLocation: Location = { ...location, id: Date.now().toString(), createdAt: new Date() };
-    const updatedLocations = [...locations, newLocation];
-    setLocations(updatedLocations);
-    localStorage.setItem('rol_locations', JSON.stringify(updatedLocations));
+    const newLoc: Location = { ...location, id: Date.now().toString(), createdAt: new Date() };
+    const updated = [...locations, newLoc];
+    setLocations(updated);
+    localStorage.setItem('rol_locations', JSON.stringify(updated));
+  };
+
+  const addSector = (sector: Omit<Sector, 'id' | 'createdAt'>) => {
+    const newSector: Sector = { ...sector, id: Date.now().toString(), createdAt: new Date() };
+    const updated = [...sectors, newSector];
+    setSectors(updated);
+    localStorage.setItem('rol_sectors', JSON.stringify(updated));
   };
 
   const addAutoROLConfig = (config: Omit<AutoROLConfig, 'id' | 'createdAt'>) => {
@@ -172,6 +237,12 @@ export const useData = () => {
     localStorage.setItem('rol_rols', JSON.stringify(updatedRols));
   };
 
+  const updateROL = (id: string, rolData: Partial<Omit<ROL, 'id' | 'createdAt' | 'number'>>) => {
+    const updatedRols = rols.map(rol => rol.id === id ? { ...rol, ...rolData } : rol);
+    setRols(updatedRols);
+    localStorage.setItem('rol_rols', JSON.stringify(updatedRols));
+  };
+
   const updateUser = (id: string, userData: Partial<Omit<User, 'id' | 'createdAt'>>) => {
     const updatedUsers = users.map(user => user.id === id ? { ...user, ...userData } : user);
     setUsers(updatedUsers);
@@ -185,9 +256,15 @@ export const useData = () => {
   };
 
   const updateLocation = (id: string, locationData: Partial<Omit<Location, 'id' | 'createdAt'>>) => {
-    const updatedLocations = locations.map(loc => loc.id === id ? { ...loc, ...locationData } : loc);
-    setLocations(updatedLocations);
-    localStorage.setItem('rol_locations', JSON.stringify(updatedLocations));
+    const updated = locations.map(loc => loc.id === id ? { ...loc, ...locationData } : loc);
+    setLocations(updated);
+    localStorage.setItem('rol_locations', JSON.stringify(updated));
+  };
+
+  const updateSector = (id: string, sectorData: Partial<Omit<Sector, 'id' | 'createdAt'>>) => {
+    const updated = sectors.map(sec => sec.id === id ? { ...sec, ...sectorData } : sec);
+    setSectors(updated);
+    localStorage.setItem('rol_sectors', JSON.stringify(updated));
   };
 
   const updateAutoROLConfig = (id: string, configData: Partial<Omit<AutoROLConfig, 'id' | 'createdAt'>>) => {
@@ -226,6 +303,12 @@ export const useData = () => {
     localStorage.setItem('rol_locations', JSON.stringify(updatedLocations));
   };
 
+  const deleteSector = (id: string) => {
+    const updated = sectors.filter(sec => sec.id !== id);
+    setSectors(updated);
+    localStorage.setItem('rol_sectors', JSON.stringify(updated));
+  };
+
   const deleteAutoROLConfig = (id: string) => {
     const updatedConfigs = autoROLConfigs.filter(config => config.id !== id);
     setAutoROLConfigs(updatedConfigs);
@@ -250,11 +333,11 @@ export const useData = () => {
   };
 
   return {
-    units, clothingTypes, packageTypes, locations, autoROLConfigs, rols, users,
-    addUnit, addClothingType, addPackageType, addLocation, addAutoROLConfig, addUser, addROL,
-    updateROLStatus,
-    updateUser, updateUnit, updateClothingType, updatePackageType, updateLocation, updateAutoROLConfig,
-    deleteUser, deleteUnit, deleteClothingType, deletePackageType, deleteLocation, deleteAutoROLConfig,
+    units, clothingTypes, packageTypes, locations, sectors, autoROLConfigs, rols, users,
+    addUnit, addClothingType, addPackageType, addLocation, addSector, addAutoROLConfig, addUser, addROL,
+    updateROLStatus, updateROL,
+    updateUser, updateUnit, updateClothingType, updatePackageType, updateLocation, updateSector, updateAutoROLConfig,
+    deleteUser, deleteUnit, deleteClothingType, deletePackageType, deleteLocation, deleteSector, deleteAutoROLConfig,
     deleteAllRols,
   };
 };

@@ -7,6 +7,7 @@ import { UnitManagement } from "./admin/UnitManagement";
 import { ClothingTypeManagement } from "./admin/ClothingTypeManagement";
 import { PackageTypeManagement } from "./admin/PackageTypeManagement";
 import { LocationManagement } from "./admin/LocationManagement";
+import { SectorManagement } from "./admin/SectorManagement";
 import { AutoROLManagement } from "./admin/AutoROLManagement";
 import { NewROL } from "./user/NewROL";
 import { ROLList } from "./user/ROLList";
@@ -30,6 +31,7 @@ const getDefaultTab = (role?: string) => {
 const Index = () => {
   const { isAuthenticated, user } = useAuth();
   const [activeTab, setActiveTab] = useState(() => getDefaultTab(user?.role));
+  const [editingRolId, setEditingRolId] = useState<string | null>(null);
 
   useEffect(() => {
     if (isAuthenticated && user) {
@@ -47,9 +49,10 @@ const Index = () => {
       case 'clothing-types': return <ClothingTypeManagement />;
       case 'package-types': return <PackageTypeManagement />;
       case 'locations': return <LocationManagement />;
+      case 'sectors': return <SectorManagement />;
       case 'auto-rol': return <AutoROLManagement />;
-      case 'new-rol': return <NewROL />;
-      case 'rol-list': return <ROLList />;
+      case 'new-rol': return <NewROL editingRolId={editingRolId} onComplete={() => { setEditingRolId(null); setActiveTab('rol-list'); }} />;
+      case 'rol-list': return <ROLList onEdit={(id) => { setEditingRolId(id); setActiveTab('new-rol'); }} />;
       case 'downloads': return <Downloads />;
       case 'area-suja-reception': return <AreaSujaReception />;
       case 'supervisor-dashboard': return <SupervisorDashboard />;

@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ROL } from "@/types";
-import { CalendarDays, FileText, Weight, Users, Eye, Search, History, Package, Download } from "lucide-react";
+import { CalendarDays, FileText, Weight, Users, Eye, Search, History, Package, Download, Truck, PackageCheck } from "lucide-react";
 import { useData } from "@/hooks/useData";
 import { QRCodeSVG } from 'qrcode.react';
 import { statusLabel, generateROLPDF } from "@/lib/pdf-utils";
@@ -23,10 +23,11 @@ const statusColor: Record<string, string> = {
 };
 
 export const SupervisorDashboard = () => {
-  const { rols, units, users, clothingTypes } = useData();
+  const { rols, units, users, clothingTypes, sectors } = useData();
   const [selectedROL, setSelectedROL] = useState<ROL | null>(null);
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterUnit, setFilterUnit] = useState('all');
+  const [filterType, setFilterType] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
 
   const getUserName = (userId: string) => {
@@ -40,18 +41,20 @@ export const SupervisorDashboard = () => {
     return rols.filter(rol => {
       const matchesStatus = filterStatus === 'all' || rol.status === filterStatus;
       const matchesUnit = filterUnit === 'all' || rol.unitId === filterUnit;
+      const rolType = rol.sectorId === 'limpa-id' ? 'entrega' : 'coleta';
+      const matchesType = filterType === 'all' || rolType === filterType;
       const matchesSearch = searchTerm === '' ||
         rol.number.includes(searchTerm) ||
         getUserName(rol.userId).toLowerCase().includes(searchTerm.toLowerCase());
-      return matchesStatus && matchesUnit && matchesSearch;
+      return matchesStatus && matchesUnit && matchesType && matchesSearch;
     });
-  }, [rols, filterStatus, filterUnit, searchTerm]);
+  }, [rols, filterStatus, filterUnit, filterType, searchTerm]);
 
   const stats = useMemo(() => ({
     total: rols.length,
+    entrega: rols.filter(r => r.sectorId === 'limpa-id').length,
+    coleta: rols.filter(r => r.sectorId !== 'limpa-id').length,
     expedido: rols.filter(r => r.status === 'expedido').length,
-    em_transporte: rols.filter(r => r.status === 'em_transporte').length,
-    recepcionado: rols.filter(r => r.status === 'recepcionado').length,
   }), [rols]);
 
   const getTransporter = (rol: ROL) => {
@@ -60,7 +63,7 @@ export const SupervisorDashboard = () => {
   };
 
   const handleDownloadPDF = (rol: ROL) => {
-    generateROLPDF(rol, units, clothingTypes);
+    generateROLPDF(rol, units, clothingTypes, sectors);
   };
 
 
@@ -75,31 +78,31 @@ export const SupervisorDashboard = () => {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total de ROLs</CardTitle>
+            <CardTitle className="text-sm font-medium">Total Geral</CardTitle>
             <FileText className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{stats.total}</div></CardContent>
+          <CardContent><div className="text-2xl font-bold text-primary">{stats.total}</div></CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Expedidos</CardTitle>
+            <CardTitle className="text-sm font-medium">Entregas</CardTitle>
+            <Truck className="h-4 w-4 text-blue-500" />
+          </CardHeader>
+          <CardContent><div className="text-2xl font-bold text-blue-600">{stats.entrega}</div></CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Coletas</CardTitle>
+            <PackageCheck className="h-4 w-4 text-orange-500" />
+          </CardHeader>
+          <CardContent><div className="text-2xl font-bold text-orange-600">{stats.coleta}</div></CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Situação: Expedido</CardTitle>
             <CalendarDays className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent><div className="text-2xl font-bold">{stats.expedido}</div></CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Em Transporte</CardTitle>
-            <Weight className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{stats.em_transporte}</div></CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Recepcionados</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{stats.recepcionado}</div></CardContent>
         </Card>
       </div>
 
@@ -107,10 +110,21 @@ export const SupervisorDashboard = () => {
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-2"><Search className="w-4 h-4" /> Filtros</CardTitle></CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="space-y-2">
               <Label>Buscar</Label>
-              <Input placeholder="Número do ROL ou criador..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+              <Input placeholder="Número ou Criador..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label>Tipo</Label>
+              <Select value={filterType} onValueChange={setFilterType}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos</SelectItem>
+                  <SelectItem value="entrega">Entrega (Expedição)</SelectItem>
+                  <SelectItem value="coleta">Coleta</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
               <Label>Status</Label>
@@ -144,6 +158,7 @@ export const SupervisorDashboard = () => {
           <TableHeader>
             <TableRow>
               <TableHead>Número</TableHead>
+              <TableHead>Tipo</TableHead>
               <TableHead>Data</TableHead>
               <TableHead>Unidade</TableHead>
               <TableHead>Criado por</TableHead>
@@ -157,6 +172,17 @@ export const SupervisorDashboard = () => {
             {filteredRols.map(rol => (
               <TableRow key={rol.id}>
                 <TableCell className="font-medium">#{rol.number}</TableCell>
+                <TableCell>
+                  {rol.sectorId === 'limpa-id' ? (
+                    <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                      <Truck className="w-3 h-3 mr-1" /> Entrega
+                    </Badge>
+                  ) : (
+                    <Badge variant="outline" className="bg-orange-50 text-orange-700 border-orange-200">
+                      <PackageCheck className="w-3 h-3 mr-1" /> Coleta
+                    </Badge>
+                  )}
+                </TableCell>
                 <TableCell>{new Date(rol.date).toLocaleDateString('pt-BR')}</TableCell>
                 <TableCell>{getUnitName(rol.unitId)}</TableCell>
                 <TableCell>{rol.userName || getUserName(rol.userId)}</TableCell>
@@ -204,7 +230,7 @@ export const SupervisorDashboard = () => {
             <div className="space-y-6">
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
                 <div><span className="font-medium">Unidade:</span> {getUnitName(selectedROL.unitId)}</div>
-                <div><span className="font-medium">Setor:</span> {selectedROL.sector}</div>
+                <div><span className="font-medium">Setor:</span> {sectors.find(s => s.id === selectedROL.sectorId)?.name || 'N/A'}</div>
                 <div><span className="font-medium">Data:</span> {new Date(selectedROL.date).toLocaleDateString('pt-BR')}</div>
                 <div><span className="font-medium">Criado por:</span> {selectedROL.userName || getUserName(selectedROL.userId)}</div>
                 <div><span className="font-medium">Status:</span> <Badge className={statusColor[selectedROL.status]}>{statusLabel[selectedROL.status]}</Badge></div>

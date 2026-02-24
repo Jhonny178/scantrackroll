@@ -7,6 +7,7 @@ import { useData } from "@/hooks/useData";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Trash2, Building, Edit2 } from "lucide-react";
 import { Unit } from "@/types";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -31,6 +32,7 @@ export const UnitManagement = () => {
   const [editingUnit, setEditingUnit] = useState<string | null>(null);
   const [unitName, setUnitName] = useState('');
   const [locationId, setLocationId] = useState('');
+  const [unitCategory, setUnitCategory] = useState<'PLANTA' | 'CLIENTE'>('PLANTA');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,13 +47,13 @@ export const UnitManagement = () => {
     }
 
     if (editingUnit) {
-      updateUnit(editingUnit, { name: unitName.trim(), locationId });
+      updateUnit(editingUnit, { name: unitName.trim(), locationId, category: unitCategory });
       toast({
         title: "Sucesso",
         description: "Unidade atualizada com sucesso",
       });
     } else {
-      addUnit({ name: unitName.trim(), locationId });
+      addUnit({ name: unitName.trim(), locationId, category: unitCategory });
       toast({
         title: "Sucesso",
         description: "Unidade criada com sucesso",
@@ -64,6 +66,7 @@ export const UnitManagement = () => {
   const resetForm = () => {
     setUnitName('');
     setLocationId('');
+    setUnitCategory('PLANTA');
     setEditingUnit(null);
     setIsDialogOpen(false);
   };
@@ -71,6 +74,7 @@ export const UnitManagement = () => {
   const handleEdit = (unit: Unit) => {
     setUnitName(unit.name);
     setLocationId(unit.locationId);
+    setUnitCategory(unit.category || 'PLANTA');
     setEditingUnit(unit.id);
     setIsDialogOpen(true);
   };
@@ -133,6 +137,18 @@ export const UnitManagement = () => {
                   </SelectContent>
                 </Select>
               </div>
+              <div className="space-y-2">
+                <Label>Categoria</Label>
+                <Select value={unitCategory} onValueChange={(val: 'PLANTA' | 'CLIENTE') => setUnitCategory(val)}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="PLANTA">PLANTA</SelectItem>
+                    <SelectItem value="CLIENTE">CLIENTE</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               <Button type="submit" className="w-full">
                 {editingUnit ? 'Atualizar Unidade' : 'Criar Unidade'}
               </Button>
@@ -150,7 +166,12 @@ export const UnitManagement = () => {
                   <Building className="h-4 w-4 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-semibold">{unit.name}</h3>
+                  <div className="flex items-center space-x-2">
+                    <h3 className="font-semibold">{unit.name}</h3>
+                    <Badge variant={unit.category === 'PLANTA' ? 'secondary' : 'outline'}>
+                      {unit.category}
+                    </Badge>
+                  </div>
                   <div className="flex items-center text-sm text-muted-foreground mt-1">
                     <MapPin className="h-3 w-3 mr-1" />
                     {locations.find(l => l.id === unit.locationId)?.name || 'Localidade não encontrada'}

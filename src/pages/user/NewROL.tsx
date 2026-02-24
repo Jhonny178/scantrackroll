@@ -13,9 +13,14 @@ import { ROLItem, ROLPackage, ROLStatus } from "@/types";
 import { Plus, Trash2, Package } from "lucide-react";
 import { generateROLPDF } from "@/lib/pdf-utils";
 
-export const NewROL = () => {
+interface NewROLProps {
+  editingRolId?: string | null;
+  onComplete?: () => void;
+}
+
+export const NewROL = ({ editingRolId, onComplete }: NewROLProps) => {
   const { user } = useAuth();
-  const { units, clothingTypes, packageTypes, addROL } = useData();
+  const { rols, units, clothingTypes, packageTypes, sectors, addROL, updateROL } = useData();
   const { toast } = useToast();
 
   const [packages, setPackages] = useState<ROLPackage[]>([]);
@@ -24,17 +29,34 @@ export const NewROL = () => {
   const [currentItem, setCurrentItem] = useState({ clothingTypeId: '', quantity: '', weight: '' });
   const [signatures, setSignatures] = useState({ clientSignature: '', laundrySignature: '' });
 
+  const editingRol = React.useMemo(() =>
+    editingRolId ? rols.find(r => r.id === editingRolId) : null,
+    [editingRolId, rols]);
+
+  React.useEffect(() => {
+    if (editingRol) {
+      setPackages(editingRol.packages || []);
+      setSignatures({
+        clientSignature: editingRol.clientSignature || '',
+        laundrySignature: editingRol.laundrySignature || '',
+      });
+    } else {
+      setPackages([]);
+      setSignatures({ clientSignature: '', laundrySignature: '' });
+    }
+  }, [editingRol]);
+
   const userUnit = units.find(u => u.id === user?.unitId);
-  const isCleanArea = user?.sector === 'Área Limpa';
+  const isExpedicao = user?.sectorId === 'limpa-id';
   const isCliente = user?.role === 'cliente';
 
-  // Área Limpa → expedido, Cliente → precisa_ser_coletado
+  // Expedição → expedido, Cliente → precisa_ser_coletado
   const getInitialStatus = (): ROLStatus => {
     if (isCliente) return 'precisa_ser_coletado';
     return 'expedido';
   };
 
-  const rolType = isCliente ? 'Coleta' : (isCleanArea ? 'Entrega' : 'Coleta');
+  const rolType = isCliente ? 'Coleta' : (isExpedicao ? 'Entrega' : 'Coleta');
 
   const addPackage = () => {
     const selectedPkgType = packageTypes.find(t => t.id === currentPackageName);
@@ -93,35 +115,58 @@ export const NewROL = () => {
       return;
     }
 
-    const newROL = addROL({
-      date: new Date(),
-      unitId: user.unitId,
-      sector: isCliente ? 'Área Suja' : user.sector,
-      packages,
-      items: allItems,
-      weighingTime: new Date(),
-      clientSignature: signatures.clientSignature,
-      laundrySignature: signatures.laundrySignature,
-      userId: user.id,
-      userName: user.name,
-      status: getInitialStatus(),
-      statusHistory: [{
+    if (editingRolId && editingRol) {
+      updateROL(editingRolId, {
+        packages,
+        items: allItems,
+        clientSignature: signatures.clientSignature,
+        laundrySignature: signatures.laundrySignature,
+        weighingTime: new Date(),
         status: getInitialStatus(),
-        changedBy: user.id,
-        changedByName: user.name,
-        changedAt: new Date(),
-      }],
-    });
+        statusHistory: [
+          ...(editingRol.statusHistory || []),
+          {
+            status: getInitialStatus(),
+            changedBy: user.id,
+            changedByName: user.name,
+            changedAt: new Date(),
+          }
+        ]
+      });
+      toast({ title: "Sucesso", description: `ROL ${editingRol.number} atualizado com sucesso` });
+      if (onComplete) onComplete();
+    } else {
+      const newROL = addROL({
+        date: new Date(),
+        unitId: user.unitId,
+        sectorId: isCliente ? 'suja-id' : user.sectorId,
+        packages,
+        items: allItems,
+        weighingTime: new Date(),
+        clientSignature: signatures.clientSignature,
+        laundrySignature: signatures.laundrySignature,
+        userId: user.id,
+        userName: user.name,
+        status: getInitialStatus(),
+        statusHistory: [{
+          status: getInitialStatus(),
+          changedBy: user.id,
+          changedByName: user.name,
+          changedAt: new Date(),
+        }],
+      });
 
-    toast({ title: "Sucesso", description: `ROL ${newROL.number} criado com sucesso` });
+      toast({ title: "Sucesso", description: `ROL ${newROL.number} criado com sucesso` });
 
-    // Abrir PDF automaticamente
-    generateROLPDF(newROL, units, clothingTypes);
+      // Abrir PDF automaticamente
+      generateROLPDF(newROL, units, clothingTypes, sectors);
 
-    setPackages([]);
-    setActivePackageId(null);
-    setCurrentItem({ clothingTypeId: '', quantity: '', weight: '' });
-    setSignatures({ clientSignature: '', laundrySignature: '' });
+      setPackages([]);
+      setActivePackageId(null);
+      setCurrentItem({ clothingTypeId: '', quantity: '', weight: '' });
+      setSignatures({ clientSignature: '', laundrySignature: '' });
+      if (onComplete) onComplete();
+    }
   };
 
   if (!user) return null;
@@ -129,8 +174,12 @@ export const NewROL = () => {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-foreground">Criar Novo ROL de {rolType}</h1>
-        <p className="text-muted-foreground">{userUnit?.name || 'Unidade não encontrada'}</p>
+        <h1 className="text-3xl font-bold text-foreground">
+          {editingRolId ? `Preencher ROL ${editingRol?.number}` : `Criar Novo ROL de ${rolType}`}
+        </h1>
+        <p className="text-muted-foreground">
+          {editingRolId ? units.find(u => u.id === editingRol?.unitId)?.name : (userUnit?.name || 'Unidade não encontrada')}
+        </p>
       </div>
 
       <Card>
@@ -282,8 +331,13 @@ export const NewROL = () => {
               />
             </div>
             <Button type="submit" className="w-full" disabled={allItems.length === 0}>
-              Criar ROL de {rolType} ({packages.length} pacotes, {totalItems} itens)
+              {editingRolId ? 'Finalizar e Salvar ROL' : `Criar ROL de ${rolType} (${packages.length} pacotes, ${totalItems} itens)`}
             </Button>
+            {editingRolId && (
+              <Button type="button" variant="outline" className="w-full mt-2" onClick={onComplete}>
+                Cancelar Edição
+              </Button>
+            )}
           </form>
         </CardContent>
       </Card>

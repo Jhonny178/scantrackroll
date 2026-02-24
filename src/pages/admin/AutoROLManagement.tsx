@@ -10,12 +10,12 @@ import { Plus, Trash2, Clock, Calendar, SwitchCamera } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 export const AutoROLManagement = () => {
-    const { units, autoROLConfigs, addAutoROLConfig, deleteAutoROLConfig, updateAutoROLConfig } = useData();
+    const { units, sectors, autoROLConfigs, addAutoROLConfig, deleteAutoROLConfig, updateAutoROLConfig } = useData();
     const { toast } = useToast();
 
     const [newConfig, setNewConfig] = useState({
         unitId: '',
-        sector: 'Área Suja' as 'Área Limpa' | 'Área Suja',
+        sectorId: '',
         frequency: 'daily' as 'daily' | 'weekly',
         executionTime: '08:00',
         isActive: true,
@@ -34,14 +34,14 @@ export const AutoROLManagement = () => {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!newConfig.unitId) {
-            toast({ title: "Erro", description: "Selecione uma unidade", variant: "destructive" });
+        if (!newConfig.unitId || !newConfig.sectorId) {
+            toast({ title: "Erro", description: "Selecione uma unidade e um setor", variant: "destructive" });
             return;
         }
 
         addAutoROLConfig(newConfig);
         toast({ title: "Sucesso", description: "Agendamento criado com sucesso" });
-        setNewConfig({ unitId: '', sector: 'Área Suja', frequency: 'daily', executionTime: '08:00', isActive: true, daysOfWeek: [] });
+        setNewConfig({ unitId: '', sectorId: '', frequency: 'daily', executionTime: '08:00', isActive: true, daysOfWeek: [] });
     };
 
     const toggleConfig = (id: string, current: boolean) => {
@@ -82,17 +82,16 @@ export const AutoROLManagement = () => {
                         </div>
                         <div className="space-y-2">
                             <Label>Setor</Label>
-                            <Select value={newConfig.sector} onValueChange={(val: any) => setNewConfig({ ...newConfig, sector: val })}>
-                                <SelectTrigger><SelectValue /></SelectTrigger>
+                            <Select value={newConfig.sectorId} onValueChange={(val) => setNewConfig({ ...newConfig, sectorId: val })}>
+                                <SelectTrigger><SelectValue placeholder="Setor..." /></SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="Área Suja">Área Suja</SelectItem>
-                                    <SelectItem value="Área Limpa">Área Limpa</SelectItem>
+                                    {sectors.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
                                 </SelectContent>
                             </Select>
                         </div>
                         <div className="space-y-2">
                             <Label>Frequência</Label>
-                            <Select value={newConfig.frequency} onValueChange={(val: any) => setNewConfig({ ...newConfig, frequency: val })}>
+                            <Select value={newConfig.frequency} onValueChange={(val: 'daily' | 'weekly') => setNewConfig({ ...newConfig, frequency: val })}>
                                 <SelectTrigger><SelectValue /></SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="daily">Diário</SelectItem>
@@ -141,7 +140,7 @@ export const AutoROLManagement = () => {
                                     <div>
                                         <h3 className="font-semibold">{unit?.name || 'Unidade não encontrada'}</h3>
                                         <div className="flex gap-2 mt-1">
-                                            <Badge variant="outline">{config.sector}</Badge>
+                                            <Badge variant="outline">{sectors.find(s => s.id === config.sectorId)?.name || 'Setor não encontrado'}</Badge>
                                             <Badge variant="secondary">
                                                 {config.frequency === 'daily'
                                                     ? `Diário às ${config.executionTime}`

@@ -6,8 +6,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useData } from "@/hooks/useData";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Trash2, User, Edit2 } from "lucide-react";
+import { Plus, Trash2, User as UserIcon, Edit2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { User } from "@/types";
 import {
   Dialog,
   DialogContent,
@@ -18,7 +19,7 @@ import {
 } from "@/components/ui/dialog";
 
 export const UserManagement = () => {
-  const { users, units, addUser, updateUser, deleteUser } = useData();
+  const { users, units, sectors, addUser, updateUser, deleteUser } = useData();
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<string | null>(null);
@@ -28,12 +29,12 @@ export const UserManagement = () => {
     password: '',
     role: 'user' as 'admin' | 'user' | 'supervisor' | 'motorista' | 'cliente',
     unitId: '',
-    sector: 'Área Limpa' as 'Área Limpa' | 'Área Suja',
+    sectorId: '',
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (editingUser) {
       // Editing existing user
       const existingUser = users.find(u => u.email === formData.email && u.id !== editingUser);
@@ -46,12 +47,12 @@ export const UserManagement = () => {
         return;
       }
 
-      const updateData: any = {
+      const updateData: Partial<User> = {
         name: formData.name,
         email: formData.email,
         role: formData.role,
         unitId: formData.unitId,
-        sector: formData.sector,
+        sectorId: formData.sectorId,
       };
 
       // Only update password if it's provided
@@ -92,20 +93,20 @@ export const UserManagement = () => {
       password: '',
       role: 'user',
       unitId: '',
-      sector: 'Área Limpa',
+      sectorId: '',
     });
     setEditingUser(null);
     setIsDialogOpen(false);
   };
 
-  const handleEdit = (user: any) => {
+  const handleEdit = (user: User) => {
     setFormData({
       name: user.name,
       email: user.email,
       password: '', // Don't pre-fill password for security
       role: user.role,
       unitId: user.unitId,
-      sector: user.sector,
+      sectorId: user.sectorId,
     });
     setEditingUser(user.id);
     setIsDialogOpen(true);
@@ -126,7 +127,7 @@ export const UserManagement = () => {
           <h1 className="text-3xl font-bold text-foreground">Gerenciar Usuários</h1>
           <p className="text-muted-foreground">Administre os usuários do sistema</p>
         </div>
-        
+
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button>
@@ -153,7 +154,7 @@ export const UserManagement = () => {
                   required
                 />
               </div>
-              
+
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
                 <Input
@@ -164,7 +165,7 @@ export const UserManagement = () => {
                   required
                 />
               </div>
-              
+
               <div className="space-y-2">
                 <Label htmlFor="password">
                   Senha {editingUser && <span className="text-muted-foreground text-xs">(deixe em branco para manter atual)</span>}
@@ -178,12 +179,12 @@ export const UserManagement = () => {
                   placeholder={editingUser ? "Nova senha (opcional)" : ""}
                 />
               </div>
-              
+
               <div className="space-y-2">
                 <Label htmlFor="role">Perfil</Label>
                 <Select
                   value={formData.role}
-                  onValueChange={(value: 'admin' | 'user' | 'supervisor' | 'motorista' | 'cliente') => 
+                  onValueChange={(value: 'admin' | 'user' | 'supervisor' | 'motorista' | 'cliente') =>
                     setFormData({ ...formData, role: value })
                   }
                 >
@@ -199,7 +200,7 @@ export const UserManagement = () => {
                   </SelectContent>
                 </Select>
               </div>
-              
+
               <div className="space-y-2">
                 <Label htmlFor="unit">Unidade</Label>
                 <Select
@@ -218,25 +219,24 @@ export const UserManagement = () => {
                   </SelectContent>
                 </Select>
               </div>
-              
+
               <div className="space-y-2">
                 <Label htmlFor="sector">Setor</Label>
                 <Select
-                  value={formData.sector}
-                  onValueChange={(value: 'Área Limpa' | 'Área Suja') => 
-                    setFormData({ ...formData, sector: value })
+                  value={formData.sectorId}
+                  onValueChange={(value) =>
+                    setFormData({ ...formData, sectorId: value })
                   }
                 >
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue placeholder="Selecione um setor" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Área Limpa">Área Limpa</SelectItem>
-                    <SelectItem value="Área Suja">Área Suja</SelectItem>
+                    {sectors.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
-              
+
               <Button type="submit" className="w-full">
                 {editingUser ? 'Atualizar Usuário' : 'Criar Usuário'}
               </Button>
@@ -251,7 +251,7 @@ export const UserManagement = () => {
             <CardContent className="flex items-center justify-between p-6">
               <div className="flex items-center space-x-4">
                 <div className="bg-primary-light p-2 rounded-full">
-                  <User className="h-4 w-4 text-primary" />
+                  <UserIcon className="h-4 w-4 text-primary" />
                 </div>
                 <div>
                   <h3 className="font-semibold">{user.name}</h3>
@@ -260,11 +260,11 @@ export const UserManagement = () => {
                     <Badge variant={user.role === 'admin' ? 'default' : user.role === 'supervisor' ? 'secondary' : 'outline'}>
                       {user.role === 'admin' ? 'Administrador' : user.role === 'supervisor' ? 'Supervisor' : user.role === 'motorista' ? 'Motorista' : user.role === 'cliente' ? 'Cliente' : 'Usuário'}
                     </Badge>
-                    <Badge 
+                    <Badge
                       variant="outline"
-                      className={user.sector === 'Área Limpa' ? 'border-success text-success' : 'border-warning text-warning'}
+                      className={user.sectorId === 'limpa-id' ? 'border-success text-success' : 'border-warning text-warning'}
                     >
-                      {user.sector}
+                      {sectors.find(s => s.id === user.sectorId)?.name || 'Setor N/A'}
                     </Badge>
                   </div>
                 </div>

@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import {
-  Home, FileText, Plus, Download, Settings, Users, Building, ShirtIcon, Truck, ClipboardCheck, PackageOpen, Package, MapPin, CalendarClock
+  Home, FileText, Plus, Download, Settings, Users, Building, ShirtIcon, Truck, ClipboardCheck, PackageOpen, Package, MapPin, CalendarClock, Layers
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +20,7 @@ export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
     { id: 'clothing-types', label: 'Tipos de Roupa', icon: ShirtIcon },
     { id: 'package-types', label: 'Tipos de Pacote', icon: Package },
     { id: 'locations', label: 'Localidades', icon: MapPin },
+    { id: 'sectors', label: 'Setores', icon: Layers },
     { id: 'auto-rol', label: 'ROL Automático', icon: CalendarClock },
   ];
 
@@ -60,7 +61,8 @@ export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
     if (user?.role === 'supervisor') return supervisorMenuItems;
     if (user?.role === 'motorista') return motoristaMenuItems;
     if (user?.role === 'cliente') return clienteMenuItems;
-    if (user?.sector === 'Área Suja') return userDirtyMenuItems;
+    const isExpedicao = user?.sectorId === 'limpa-id';
+    if (!isExpedicao) return userDirtyMenuItems;
     return userCleanMenuItems;
   };
 

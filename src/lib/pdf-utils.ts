@@ -1,4 +1,4 @@
-import { ROL, Unit, ClothingType } from "@/types";
+import { ROL, Unit, ClothingType, Sector } from "@/types";
 
 export const statusLabel: Record<string, string> = {
   expedido: 'Expedido',
@@ -9,11 +9,12 @@ export const statusLabel: Record<string, string> = {
   recebido_para_lavagem: 'Recebido para Lavagem',
 };
 
-export const generateROLPDF = (rol: ROL, units: Unit[], clothingTypes: ClothingType[]) => {
+export const generateROLPDF = (rol: ROL, units: Unit[], clothingTypes: ClothingType[], sectors: Sector[]) => {
   const unit = units.find(u => u.id === rol.unitId);
+  const sector = sectors.find(s => s.id === rol.sectorId);
   const totalWeight = (rol.packages || []).reduce((sum, pkg) => sum + pkg.items.reduce((s, i) => s + i.weight, 0), 0);
   const totalQuantity = (rol.packages || []).reduce((sum, pkg) => sum + pkg.items.reduce((s, i) => s + i.quantity, 0), 0);
-  const rolType = rol.sector === 'Área Limpa' ? 'Entrega' : 'Coleta';
+  const rolType = rol.sectorId === 'limpa-id' ? 'Entrega' : 'Coleta';
 
   const printWindow = window.open('', '_blank');
   if (!printWindow) return;
@@ -48,7 +49,7 @@ export const generateROLPDF = (rol: ROL, units: Unit[], clothingTypes: ClothingT
             <div class="info"><strong>Tipo:</strong> ROL de ${rolType}</div>
             <div class="info"><strong>Data:</strong> ${new Date(rol.date).toLocaleDateString('pt-BR')}</div>
             <div class="info"><strong>Unidade:</strong> ${unit?.name || 'N/A'}</div>
-            <div class="info"><strong>Setor:</strong> ${rol.sector}</div>
+            <div class="info"><strong>Setor:</strong> ${sector?.name || 'N/A'}</div>
           </div>
           <div>
             <div class="info"><strong>Status Atual:</strong> ${statusLabel[rol.status] || rol.status}</div>
