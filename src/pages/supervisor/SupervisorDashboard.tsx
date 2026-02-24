@@ -11,15 +11,7 @@ import { ROL } from "@/types";
 import { CalendarDays, FileText, Weight, Users, Eye, Search, History, Package, Download } from "lucide-react";
 import { useData } from "@/hooks/useData";
 import { QRCodeSVG } from 'qrcode.react';
-
-const statusLabel: Record<string, string> = {
-  expedido: 'Expedido',
-  em_transporte: 'Em Transporte',
-  recepcionado: 'Recepcionado',
-  precisa_ser_coletado: 'Precisa ser Coletado',
-  coletado: 'Coletado',
-  recebido_para_lavagem: 'Recebido para Lavagem',
-};
+import { statusLabel, generateROLPDF } from "@/lib/pdf-utils";
 
 const statusColor: Record<string, string> = {
   expedido: 'bg-blue-100 text-blue-800 border-blue-300',
@@ -48,8 +40,8 @@ export const SupervisorDashboard = () => {
     return rols.filter(rol => {
       const matchesStatus = filterStatus === 'all' || rol.status === filterStatus;
       const matchesUnit = filterUnit === 'all' || rol.unitId === filterUnit;
-      const matchesSearch = searchTerm === '' || 
-        rol.number.includes(searchTerm) || 
+      const matchesSearch = searchTerm === '' ||
+        rol.number.includes(searchTerm) ||
         getUserName(rol.userId).toLowerCase().includes(searchTerm.toLowerCase());
       return matchesStatus && matchesUnit && matchesSearch;
     });
@@ -67,88 +59,10 @@ export const SupervisorDashboard = () => {
     return transportEvent?.changedByName || '-';
   };
 
-  const generateROLPDF = (rol: ROL) => {
-    const unit = units.find(u => u.id === rol.unitId);
-    const totalWeight = (rol.packages || []).reduce((sum, pkg) => sum + pkg.items.reduce((s, i) => s + i.weight, 0), 0);
-    const totalQuantity = (rol.packages || []).reduce((sum, pkg) => sum + pkg.items.reduce((s, i) => s + i.quantity, 0), 0);
-
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) return;
-
-    printWindow.document.write(`
-      <html>
-        <head>
-          <title>ROL ${rol.number}</title>
-          <style>
-            body { font-family: Arial, sans-serif; padding: 20px; }
-            .header { text-align: center; margin-bottom: 30px; }
-            .info { margin: 10px 0; }
-            .signatures { display: flex; justify-content: space-between; margin-top: 50px; }
-            .signature { text-align: center; width: 45%; }
-            .signature img { max-width: 200px; border: 1px solid #ccc; }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <h1>ROL ${rol.number}</h1>
-            <h2>Sistema de Gestão de Roupas Hospitalares</h2>
-          </div>
-          <div class="info"><strong>Data:</strong> ${new Date(rol.date).toLocaleDateString('pt-BR')}</div>
-          <div class="info"><strong>Unidade:</strong> ${unit?.name}</div>
-          <div class="info"><strong>Setor:</strong> ${rol.sector}</div>
-          <div class="info"><strong>Status:</strong> ${statusLabel[rol.status] || rol.status}</div>
-          <div class="info"><strong>Criado por:</strong> ${rol.userName || getUserName(rol.userId)}</div>
-          <div class="info"><strong>Transportador:</strong> ${getTransporter(rol)}</div>
-          <div class="info"><strong>Pacotes:</strong></div>
-          ${(rol.packages || []).map(pkg => `
-            <div style="border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin: 10px 0;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <h3 style="margin: 0;">${pkg.name}</h3>
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(pkg.qrCode)}" alt="QR Code" style="width: 80px; height: 80px;" />
-              </div>
-              <table border="1" style="width: 100%; border-collapse: collapse;">
-                <thead>
-                  <tr>
-                    <th style="padding: 8px; background-color: #f2f2f2;">Tipo de Roupa</th>
-                    <th style="padding: 8px; background-color: #f2f2f2;">Quantidade</th>
-                    <th style="padding: 8px; background-color: #f2f2f2;">Peso (kg)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${pkg.items.map(item => {
-                    const ct = clothingTypes.find(c => c.id === item.clothingTypeId);
-                    return `<tr><td style="padding: 8px;">${ct?.name}</td><td style="padding: 8px;">${item.quantity}</td><td style="padding: 8px;">${item.weight}</td></tr>`;
-                  }).join('')}
-                </tbody>
-              </table>
-            </div>
-          `).join('')}
-          <div class="info"><strong>Total de Itens:</strong> ${totalQuantity}</div>
-          <div class="info"><strong>Peso Total:</strong> ${totalWeight.toFixed(1)} kg</div>
-          <div class="info"><strong>Horário da Pesagem:</strong> ${new Date(rol.weighingTime).toLocaleString('pt-BR')}</div>
-          <div class="signatures">
-            <div class="signature">
-              <h3>Assinatura do Cliente</h3>
-              ${rol.clientSignature ? `<img src="${rol.clientSignature}" alt="Assinatura" />` : '<div style="border: 1px solid #ccc; height: 100px; line-height: 100px;">Sem assinatura</div>'}
-            </div>
-            <div class="signature">
-              <h3>Assinatura da Lavanderia</h3>
-              ${rol.laundrySignature ? `<img src="${rol.laundrySignature}" alt="Assinatura" />` : '<div style="border: 1px solid #ccc; height: 100px; line-height: 100px;">Sem assinatura</div>'}
-            </div>
-          </div>
-          <h3 style="margin-top: 30px;">Histórico de Status</h3>
-          <table border="1" style="width: 100%; border-collapse: collapse;">
-            <thead><tr><th style="padding: 8px; background-color: #f2f2f2;">Status</th><th style="padding: 8px; background-color: #f2f2f2;">Responsável</th><th style="padding: 8px; background-color: #f2f2f2;">Data/Hora</th></tr></thead>
-            <tbody>
-              ${(rol.statusHistory || []).map(h => `<tr><td style="padding: 8px;">${statusLabel[h.status] || h.status}</td><td style="padding: 8px;">${h.changedByName || 'Sistema'}</td><td style="padding: 8px;">${new Date(h.changedAt).toLocaleString('pt-BR')}</td></tr>`).join('')}
-            </tbody>
-          </table>
-        </body>
-      </html>
-    `);
-    printWindow.document.close();
-    printWindow.print();
+  const handleDownloadPDF = (rol: ROL) => {
+    generateROLPDF(rol, units, clothingTypes);
   };
+
 
   return (
     <div className="space-y-6">
@@ -262,7 +176,7 @@ export const SupervisorDashboard = () => {
                     <Button size="sm" variant="outline" onClick={() => setSelectedROL(rol)}>
                       <Eye className="w-4 h-4 mr-1" /> Detalhes
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => generateROLPDF(rol)}>
+                    <Button size="sm" variant="outline" onClick={() => handleDownloadPDF(rol)}>
                       <Download className="w-4 h-4 mr-1" /> PDF
                     </Button>
                   </div>
@@ -341,13 +255,17 @@ export const SupervisorDashboard = () => {
               </div>
 
               {/* Signatures */}
-              {(selectedROL.clientSignature || selectedROL.laundrySignature) && (
+              {(selectedROL.clientSignature || selectedROL.laundrySignature || selectedROL.driverSignature) && (
                 <div className="space-y-2">
                   <h4 className="font-semibold">Assinaturas</h4>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
                       <p className="text-sm font-medium mb-1">Cliente</p>
                       {selectedROL.clientSignature ? <img src={selectedROL.clientSignature} alt="Assinatura" className="border rounded max-h-24" /> : <p className="text-muted-foreground text-sm">Sem assinatura</p>}
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium mb-1">Motorista</p>
+                      {selectedROL.driverSignature ? <img src={selectedROL.driverSignature} alt="Assinatura" className="border rounded max-h-24" /> : <p className="text-muted-foreground text-sm">Sem assinatura</p>}
                     </div>
                     <div>
                       <p className="text-sm font-medium mb-1">Lavanderia</p>

@@ -1,18 +1,22 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
 import { useData } from "@/hooks/useData";
-import { FileText, Users, Building, ShirtIcon, TrendingUp, Clock, Package } from "lucide-react";
+import { FileText, Users, Building, ShirtIcon, TrendingUp, Clock, Package, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 export const Dashboard = () => {
   const { user } = useAuth();
-  const { units, clothingTypes, rols, users } = useData();
+  const { units, clothingTypes, rols, users, deleteAllRols } = useData();
+  const { toast } = useToast();
 
   const todayRols = rols.filter(rol => {
     const today = new Date().toDateString();
     return new Date(rol.date).toDateString() === today;
   });
 
-  const userRols = user?.role === 'user' 
+  const userRols = user?.role === 'user'
     ? rols.filter(rol => rol.userId === user.id)
     : rols;
 
@@ -72,7 +76,39 @@ export const Dashboard = () => {
               <FileText className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{rols.length}</div>
+              <div className="flex items-center justify-between">
+                <div className="text-2xl font-bold">{rols.length}</div>
+                {rols.length > 0 && (
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="ghost" size="sm" className="h-8 text-destructive hover:text-destructive hover:bg-destructive/10">
+                        <Trash2 className="h-4 w-4 mr-1" /> Limpar Tudo
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Esta ação excluirá permanentemente todos os ROLs cadastrados no sistema.
+                          Esta ação não pode ser desfeita.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction
+                          onClick={() => {
+                            deleteAllRols();
+                            toast({ title: "Sucesso", description: "Todos os ROLs foram excluídos." });
+                          }}
+                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        >
+                          Confirmar Exclusão
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                )}
+              </div>
               <p className="text-xs text-muted-foreground">
                 ROLs processados
               </p>
@@ -175,11 +211,10 @@ export const Dashboard = () => {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <p className="text-sm font-medium">Setor</p>
-              <p className={`text-sm px-2 py-1 rounded ${
-                user?.sector === 'Área Limpa' 
-                  ? 'bg-success-light text-success' 
+              <p className={`text-sm px-2 py-1 rounded ${user?.sector === 'Área Limpa'
+                  ? 'bg-success-light text-success'
                   : 'bg-warning-light text-warning'
-              }`}>
+                }`}>
                 {user?.sector}
               </p>
             </div>

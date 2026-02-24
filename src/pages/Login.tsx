@@ -86,7 +86,7 @@ export const Login = () => {
               {isLoading ? "Entrando..." : "Entrar"}
             </Button>
           </form>
-          
+
           <div className="mt-6 text-sm text-muted-foreground">
             <div className="space-y-1">
               <p><strong>Contas de teste:</strong></p>

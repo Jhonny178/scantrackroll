@@ -15,51 +15,62 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { MapPin } from "lucide-react";
 
 export const UnitManagement = () => {
-  const { units, addUnit, updateUnit, deleteUnit } = useData();
+  const { units, locations, addUnit, updateUnit, deleteUnit } = useData();
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingUnit, setEditingUnit] = useState<string | null>(null);
   const [unitName, setUnitName] = useState('');
+  const [locationId, setLocationId] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!unitName.trim()) {
+
+    if (!unitName.trim() || !locationId) {
       toast({
         title: "Erro",
-        description: "Nome da unidade é obrigatório",
+        description: "Nome da unidade e localidade são obrigatórios",
         variant: "destructive",
       });
       return;
     }
 
     if (editingUnit) {
-      updateUnit(editingUnit, { name: unitName.trim() });
+      updateUnit(editingUnit, { name: unitName.trim(), locationId });
       toast({
         title: "Sucesso",
         description: "Unidade atualizada com sucesso",
       });
     } else {
-      addUnit({ name: unitName.trim() });
+      addUnit({ name: unitName.trim(), locationId });
       toast({
         title: "Sucesso",
         description: "Unidade criada com sucesso",
       });
     }
-    
+
     resetForm();
   };
 
   const resetForm = () => {
     setUnitName('');
+    setLocationId('');
     setEditingUnit(null);
     setIsDialogOpen(false);
   };
 
   const handleEdit = (unit: Unit) => {
     setUnitName(unit.name);
+    setLocationId(unit.locationId);
     setEditingUnit(unit.id);
     setIsDialogOpen(true);
   };
@@ -79,7 +90,7 @@ export const UnitManagement = () => {
           <h1 className="text-3xl font-bold text-foreground">Gerenciar Unidades</h1>
           <p className="text-muted-foreground">Administre as unidades hospitalares</p>
         </div>
-        
+
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button>
@@ -107,6 +118,21 @@ export const UnitManagement = () => {
                   required
                 />
               </div>
+              <div className="space-y-2">
+                <Label htmlFor="location">Localidade</Label>
+                <Select value={locationId} onValueChange={setLocationId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione a localidade..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {locations.map((loc) => (
+                      <SelectItem key={loc.id} value={loc.id}>
+                        {loc.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <Button type="submit" className="w-full">
                 {editingUnit ? 'Atualizar Unidade' : 'Criar Unidade'}
               </Button>
@@ -125,9 +151,12 @@ export const UnitManagement = () => {
                 </div>
                 <div>
                   <h3 className="font-semibold">{unit.name}</h3>
-                  <p className="text-sm text-muted-foreground">
+                  <div className="flex items-center text-sm text-muted-foreground mt-1">
+                    <MapPin className="h-3 w-3 mr-1" />
+                    {locations.find(l => l.id === unit.locationId)?.name || 'Localidade não encontrada'}
+                    <span className="mx-2">•</span>
                     Criado em {new Date(unit.createdAt).toLocaleDateString()}
-                  </p>
+                  </div>
                 </div>
               </div>
               <div className="flex items-center space-x-1">

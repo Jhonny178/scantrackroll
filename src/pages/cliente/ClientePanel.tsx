@@ -6,21 +6,28 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useData } from "@/hooks/useData";
-import { ClipboardCheck, Package, FileText } from "lucide-react";
+import { ClipboardCheck, Package, FileText, CheckCircle } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { SignatureCanvas } from "@/components/forms/SignatureCanvas";
 
 export const ClientePanel = () => {
   const { rols, units, updateROLStatus } = useData();
   const { user } = useAuth();
   const { toast } = useToast();
+  const [selectedROLId, setSelectedROLId] = useState<string | null>(null);
+  const [clientSignature, setClientSignature] = useState('');
 
   const rolsEmTransporte = rols.filter(r => r.status === 'em_transporte');
 
   const getUnitName = (unitId: string) => units.find(u => u.id === unitId)?.name || 'N/A';
 
-  const handleRecepcao = (rolId: string) => {
-    updateROLStatus(rolId, 'recepcionado', user?.id, user?.name);
+  const handleRecepcao = () => {
+    if (!selectedROLId || !clientSignature) return;
+
+    updateROLStatus(selectedROLId, 'recepcionado', user?.id, user?.name, { clientSignature });
     toast({ title: "Sucesso", description: "ROL recepcionado com sucesso!" });
-    toast({ title: "Sucesso", description: "ROL recepcionado com sucesso!" });
+    setSelectedROLId(null);
+    setClientSignature('');
   };
 
   return (
@@ -68,7 +75,7 @@ export const ClientePanel = () => {
                       <Badge variant="outline" className="border-primary text-primary">Em Transporte</Badge>
                     </TableCell>
                     <TableCell>
-                      <Button size="sm" onClick={() => handleRecepcao(rol.id)}>
+                      <Button size="sm" onClick={() => setSelectedROLId(rol.id)}>
                         Recepcionar
                       </Button>
                     </TableCell>
@@ -79,6 +86,32 @@ export const ClientePanel = () => {
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={!!selectedROLId} onOpenChange={(open) => !open && setSelectedROLId(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CheckCircle className="w-5 h-5 text-green-600" />
+              Confirmar Recepção
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Para finalizar a recepção do ROL, por favor forneça sua assinatura abaixo.
+            </p>
+            <SignatureCanvas
+              label="Assinatura do Cliente"
+              onSignatureChange={setClientSignature}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSelectedROLId(null)}>Cancelar</Button>
+            <Button onClick={handleRecepcao} disabled={!clientSignature}>
+              Confirmar e Recepcionar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

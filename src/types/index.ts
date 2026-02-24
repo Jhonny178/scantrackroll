@@ -15,10 +15,23 @@ export interface User {
 export interface Unit {
   id: string;
   name: string;
+  locationId: string;
+  createdAt: Date;
+}
+
+export interface Location {
+  id: string;
+  name: string;
   createdAt: Date;
 }
 
 export interface ClothingType {
+  id: string;
+  name: string;
+  createdAt: Date;
+}
+
+export interface PackageType {
   id: string;
   name: string;
   createdAt: Date;
@@ -57,10 +70,23 @@ export interface ROL {
   weighingTime: Date;
   clientSignature?: string;
   laundrySignature?: string;
+  driverSignature?: string;
   userId: string;
   userName?: string;
   status: ROLStatus;
   statusHistory: ROLStatusChange[];
+  createdAt: Date;
+}
+
+export interface AutoROLConfig {
+  id: string;
+  unitId: string;
+  sector: 'Área Limpa' | 'Área Suja';
+  frequency: 'daily' | 'weekly';
+  daysOfWeek?: number[]; // [0-6] where 0 is Sunday
+  executionTime: string; // HH:mm
+  lastExecution?: Date;
+  isActive: boolean;
   createdAt: Date;
 }
 

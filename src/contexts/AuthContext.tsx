@@ -23,8 +23,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   });
 
   useEffect(() => {
-    localStorage.clear();
-    
     if (!localStorage.getItem('rol_users')) {
       const mockUsers: User[] = [
         {

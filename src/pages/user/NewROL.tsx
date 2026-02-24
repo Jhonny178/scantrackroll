@@ -11,10 +11,11 @@ import { SignatureCanvas } from "@/components/forms/SignatureCanvas";
 import { Badge } from "@/components/ui/badge";
 import { ROLItem, ROLPackage, ROLStatus } from "@/types";
 import { Plus, Trash2, Package } from "lucide-react";
+import { generateROLPDF } from "@/lib/pdf-utils";
 
 export const NewROL = () => {
   const { user } = useAuth();
-  const { units, clothingTypes, addROL } = useData();
+  const { units, clothingTypes, packageTypes, addROL } = useData();
   const { toast } = useToast();
 
   const [packages, setPackages] = useState<ROLPackage[]>([]);
@@ -36,11 +37,17 @@ export const NewROL = () => {
   const rolType = isCliente ? 'Coleta' : (isCleanArea ? 'Entrega' : 'Coleta');
 
   const addPackage = () => {
-    if (!currentPackageName.trim()) {
-      toast({ title: "Erro", description: "Informe o nome do pacote", variant: "destructive" });
+    const selectedPkgType = packageTypes.find(t => t.id === currentPackageName);
+    if (!selectedPkgType) {
+      toast({ title: "Erro", description: "Selecione o tipo do pacote", variant: "destructive" });
       return;
     }
-    const newPkg: ROLPackage = { id: Date.now().toString(), name: currentPackageName.trim(), items: [], qrCode: `PKG-${Date.now()}-${Math.random().toString(36).substr(2, 9)}` };
+    const newPkg: ROLPackage = {
+      id: Date.now().toString(),
+      name: selectedPkgType.name,
+      items: [],
+      qrCode: `PKG-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+    };
     setPackages([...packages, newPkg]);
     setActivePackageId(newPkg.id);
     setCurrentPackageName('');
@@ -107,6 +114,10 @@ export const NewROL = () => {
     });
 
     toast({ title: "Sucesso", description: `ROL ${newROL.number} criado com sucesso` });
+
+    // Abrir PDF automaticamente
+    generateROLPDF(newROL, units, clothingTypes);
+
     setPackages([]);
     setActivePackageId(null);
     setCurrentItem({ clothingTypeId: '', quantity: '', weight: '' });
@@ -150,8 +161,13 @@ export const NewROL = () => {
         <CardContent>
           <div className="flex gap-4 items-end">
             <div className="flex-1 space-y-2">
-              <Label>Nome do Pacote *</Label>
-              <Input value={currentPackageName} onChange={e => setCurrentPackageName(e.target.value)} placeholder="Ex: Pacote 1, Lençóis..." />
+              <Label>Tipo do Pacote *</Label>
+              <Select value={currentPackageName} onValueChange={setCurrentPackageName}>
+                <SelectTrigger><SelectValue placeholder="Selecione o tipo..." /></SelectTrigger>
+                <SelectContent>
+                  {packageTypes.map(type => <SelectItem key={type.id} value={type.id}>{type.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
             <Button onClick={addPackage} type="button"><Plus className="w-4 h-4 mr-2" /> Criar Pacote</Button>
           </div>
@@ -254,8 +270,16 @@ export const NewROL = () => {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-6">
-              <SignatureCanvas label="Assinatura do Cliente" onSignatureChange={signature => setSignatures({ ...signatures, clientSignature: signature })} />
-              <SignatureCanvas label="Assinatura da Lavanderia" onSignatureChange={signature => setSignatures({ ...signatures, laundrySignature: signature })} />
+              {(user?.role !== 'user') && (
+                <SignatureCanvas
+                  label="Assinatura do Cliente"
+                  onSignatureChange={signature => setSignatures({ ...signatures, clientSignature: signature })}
+                />
+              )}
+              <SignatureCanvas
+                label="Assinatura da Lavanderia"
+                onSignatureChange={signature => setSignatures({ ...signatures, laundrySignature: signature })}
+              />
             </div>
             <Button type="submit" className="w-full" disabled={allItems.length === 0}>
               Criar ROL de {rolType} ({packages.length} pacotes, {totalItems} itens)

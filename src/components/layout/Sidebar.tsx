@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { 
-  Home, FileText, Plus, Download, Settings, Users, Building, ShirtIcon, Truck, ClipboardCheck, PackageOpen
+import {
+  Home, FileText, Plus, Download, Settings, Users, Building, ShirtIcon, Truck, ClipboardCheck, PackageOpen, Package, MapPin, CalendarClock
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +18,9 @@ export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
     { id: 'users', label: 'Usuários', icon: Users },
     { id: 'units', label: 'Unidades', icon: Building },
     { id: 'clothing-types', label: 'Tipos de Roupa', icon: ShirtIcon },
+    { id: 'package-types', label: 'Tipos de Pacote', icon: Package },
+    { id: 'locations', label: 'Localidades', icon: MapPin },
+    { id: 'auto-rol', label: 'ROL Automático', icon: CalendarClock },
   ];
 
   const userCleanMenuItems = [

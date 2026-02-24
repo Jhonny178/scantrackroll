@@ -21,7 +21,7 @@ export const SignatureCanvas: React.FC<SignatureCanvasProps> = ({ onSignatureCha
     // Set canvas background to white
     ctx.fillStyle = 'white';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    
+
     // Set drawing style
     ctx.strokeStyle = '#000000';
     ctx.lineWidth = 2;
@@ -42,11 +42,14 @@ export const SignatureCanvas: React.FC<SignatureCanvasProps> = ({ onSignatureCha
     if (!canvas || !ctx) return;
 
     const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+
     const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
     const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
-    
-    const x = clientX - rect.left;
-    const y = clientY - rect.top;
+
+    const x = (clientX - rect.left) * scaleX;
+    const y = (clientY - rect.top) * scaleY;
 
     ctx.lineTo(x, y);
     ctx.stroke();
@@ -57,15 +60,15 @@ export const SignatureCanvas: React.FC<SignatureCanvasProps> = ({ onSignatureCha
   const stopDrawing = () => {
     if (!isDrawing) return;
     setIsDrawing(false);
-    
+
     const canvas = canvasRef.current;
     if (!canvas) return;
-    
+
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    
+
     ctx.beginPath();
-    
+
     // Convert to base64 and notify parent
     const signature = canvas.toDataURL();
     onSignatureChange(signature);
