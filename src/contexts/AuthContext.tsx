@@ -24,34 +24,48 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   });
 
   useEffect(() => {
-    if (!localStorage.getItem('rol_users')) {
-      const mockUsers: User[] = [
-        {
-          id: '1', name: 'Admin Sistema', email: 'admin@hospital.com',
-          password: 'admin123', role: 'admin', unitId: '1', sectorId: 'limpa-id', createdAt: new Date(),
-        },
-        {
-          id: '2', name: 'Maria Silva', email: 'maria@hospital.com',
-          password: 'user123', role: 'user', unitId: '1', sectorId: 'limpa-id', createdAt: new Date(),
-        },
-        {
-          id: '3', name: 'João Santos', email: 'joao@hospital.com',
-          password: 'b@123456', role: 'user', unitId: '2', sectorId: 'suja-id', createdAt: new Date(),
-        },
-        {
-          id: '4', name: 'Carlos Supervisor', email: 'supervisor@hospital.com',
-          password: 'supervisor123', role: 'supervisor', unitId: '1', sectorId: 'limpa-id', createdAt: new Date(),
-        },
-        {
-          id: '5', name: 'Pedro Motorista', email: 'motorista@hospital.com',
-          password: 'br123', role: 'motorista', unitId: '1', sectorId: 'limpa-id', createdAt: new Date(),
-        },
-        {
-          id: '6', name: 'Ana Cliente', email: 'cliente@hospital.com',
-          password: 'br123', role: 'cliente', unitId: '1', sectorId: 'limpa-id', createdAt: new Date(),
-        },
-      ];
-      localStorage.setItem('rol_users', JSON.stringify(mockUsers));
+    const mockUsers: User[] = [
+      {
+        id: '1', name: 'Admin Sistema', email: 'admin@hospital.com',
+        password: 'admin123', role: 'admin', unitId: '1', sectorId: 'limpa-id', createdAt: new Date(),
+      },
+      {
+        id: '2', name: 'Maria Silva', email: 'maria@hospital.com',
+        password: 'user123', role: 'user', unitId: '1', sectorId: 'limpa-id', createdAt: new Date(),
+      },
+      {
+        id: '3', name: 'João Santos', email: 'joao@hospital.com',
+        password: 'b@123456', role: 'user', unitId: '2', sectorId: 'suja-id', createdAt: new Date(),
+      },
+      {
+        id: '4', name: 'Carlos Supervisor', email: 'supervisor@hospital.com',
+        password: 'supervisor123', role: 'supervisor', unitId: '1', sectorId: 'limpa-id', createdAt: new Date(),
+      },
+      {
+        id: '5', name: 'Pedro Motorista', email: 'motorista@hospital.com',
+        password: 'br123', role: 'motorista', unitId: '1', sectorId: 'limpa-id', createdAt: new Date(),
+      },
+      {
+        id: '6', name: 'Ana Cliente', email: 'cliente@hospital.com',
+        password: 'br123', role: 'cliente', unitId: '1', sectorId: 'limpa-id', createdAt: new Date(),
+      },
+    ];
+
+    const currentUsers: User[] = JSON.parse(localStorage.getItem('rol_users') || '[]');
+
+    // Merge mock users into current users if they don't exist
+    let updatedNeeded = false;
+    const updatedUsers = [...currentUsers];
+
+    mockUsers.forEach(mockUser => {
+      if (!currentUsers.find(u => u.email === mockUser.email)) {
+        updatedUsers.push(mockUser);
+        updatedNeeded = true;
+      }
+    });
+
+    if (updatedNeeded || currentUsers.length === 0) {
+      localStorage.setItem('rol_users', JSON.stringify(updatedUsers));
     }
 
     const savedUser = localStorage.getItem('rol_current_user');

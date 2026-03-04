@@ -86,9 +86,18 @@ export const useData = () => {
       localStorage.setItem('rol_auto_configs', JSON.stringify([]));
     }
 
+    // Package Types Migration/Seeding
+    let currentPackageTypes: PackageType[] = JSON.parse(localStorage.getItem('rol_package_types') || '[]');
+    if (currentPackageTypes.length === 0) {
+      const gaiola: PackageType = { id: 'gaiola-id', name: 'Gaiola', createdAt: new Date() };
+      const saco: PackageType = { id: 'saco-id', name: 'Saco', createdAt: new Date() };
+      currentPackageTypes = [gaiola, saco];
+      localStorage.setItem('rol_package_types', JSON.stringify(currentPackageTypes));
+    }
+
     setUnits(currentUnits);
     setClothingTypes(JSON.parse(localStorage.getItem('rol_clothing_types') || '[]'));
-    setPackageTypes(JSON.parse(localStorage.getItem('rol_package_types') || '[]'));
+    setPackageTypes(currentPackageTypes);
     setLocations(currentLocations);
     setSectors(currentSectors);
     setAutoROLConfigs(currentAutoConfigs);
