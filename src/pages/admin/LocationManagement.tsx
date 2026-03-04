@@ -14,6 +14,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
+import { Location } from '@/types';
 
 export const LocationManagement = () => {
     const { locations, addLocation, updateLocation, deleteLocation } = useData();
@@ -57,9 +58,9 @@ export const LocationManagement = () => {
         setIsDialogOpen(false);
     };
 
-    const handleEdit = (loc: any) => {
-        setLocName(loc.name);
-        setEditingLoc(loc.id);
+    const handleEdit = (location: Location) => {
+        setLocName(location.name);
+        setEditingLoc(location.id);
         setIsDialogOpen(true);
     };
 

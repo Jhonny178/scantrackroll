@@ -26,7 +26,7 @@ export const Dashboard = () => {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Dashboard Administrativo</h1>
+          <h1 className="text-3xl font-bold text-foreground">Painel Administrativo</h1>
           <p className="text-muted-foreground">Visão geral do sistema ROL</p>
         </div>
 
@@ -157,7 +157,7 @@ export const Dashboard = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-foreground">Meu Dashboard</h1>
+        <h1 className="text-3xl font-bold text-foreground">Meu Painel</h1>
         <p className="text-muted-foreground">Bem-vindo, {user?.name}</p>
       </div>
 
@@ -211,11 +211,11 @@ export const Dashboard = () => {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <p className="text-sm font-medium">Setor</p>
-              <p className={`text-sm px-2 py-1 rounded ${user?.sector === 'Área Limpa'
-                  ? 'bg-success-light text-success'
-                  : 'bg-warning-light text-warning'
+              <p className={`text-sm px-2 py-1 rounded ${user?.sectorId === 'limpa-id'
+                ? 'bg-success-light text-success'
+                : 'bg-warning-light text-warning'
                 }`}>
-                {user?.sector}
+                {user?.sectorId === 'limpa-id' ? 'Expedição' : 'Coleta'}
               </p>
             </div>
             <div>

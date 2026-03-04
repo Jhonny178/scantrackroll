@@ -92,8 +92,8 @@ export const Login = () => {
               <p><strong>Contas de teste:</strong></p>
               <p>Admin: admin@hospital.com / admin123</p>
               <p>Supervisor: supervisor@hospital.com / supervisor123</p>
-              <p>Usuário: maria@hospital.com / user123</p>
-              <p>Usuário: joao@hospital.com / b@123456</p>
+              <p>Usuário (Expedição): maria@hospital.com / user123</p>
+              <p>Usuário (Coleta): joao@hospital.com / b@123456</p>
             </div>
           </div>
         </CardContent>

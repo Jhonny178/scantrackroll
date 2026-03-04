@@ -7,10 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import { Download, FileText, Calendar } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { ROL, ROLPackage, ROLItem } from '@/types';
 
 export const Downloads = () => {
   const { user } = useAuth();
-  const { rols, units, clothingTypes } = useData();
+  const { rols, units, clothingTypes, sectors } = useData();
   const [selectedPeriod, setSelectedPeriod] = useState('all');
   const [selectedFormat, setSelectedFormat] = useState('individual');
 
@@ -21,29 +22,32 @@ export const Downloads = () => {
   const filteredRols = userRols.filter(rol => {
     const rolDate = new Date(rol.date);
     const now = new Date();
-    
+
     switch (selectedPeriod) {
       case 'today':
         return rolDate.toDateString() === now.toDateString();
-      case 'week':
+      case 'week': {
         const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
         return rolDate >= weekAgo;
-      case 'month':
+      }
+      case 'month': {
         const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
         return rolDate >= monthAgo;
+      }
       default:
         return true;
     }
   });
 
-  const generateIndividualPDF = (rol: any) => {
+  // ... inside the component
+  const generateIndividualPDF = (rol: ROL) => {
     const unit = units.find(u => u.id === rol.unitId);
-    const totalWeight = (rol.packages || []).reduce((sum: number, pkg: any) => sum + pkg.items.reduce((s: number, i: any) => s + i.weight, 0), 0);
-    const totalQuantity = (rol.packages || []).reduce((sum: number, pkg: any) => sum + pkg.items.reduce((s: number, i: any) => s + i.quantity, 0), 0);
-    
+    const totalWeight = (rol.packages || []).reduce((sum: number, pkg: ROLPackage) => sum + pkg.items.reduce((s: number, i: ROLItem) => s + i.weight, 0), 0);
+    const totalQuantity = (rol.packages || []).reduce((sum: number, pkg: ROLPackage) => sum + pkg.items.reduce((s: number, i: ROLItem) => s + i.quantity, 0), 0);
+
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
-    
+
     printWindow.document.write(`
       <html>
         <head>
@@ -64,7 +68,7 @@ export const Downloads = () => {
           </div>
           <div class="info"><strong>Data:</strong> ${new Date(rol.date).toLocaleDateString('pt-BR')}</div>
           <div class="info"><strong>Unidade:</strong> ${unit?.name}</div>
-          <div class="info"><strong>Setor:</strong> ${rol.sector}</div>
+          <div class="info"><strong>Setor:</strong> ${sectors.find(s => s.id === rol.sectorId)?.name || 'N/A'}</div>
           <div class="info"><strong>Pacotes:</strong></div>
           ${(rol.packages || []).map(pkg => `
             <div style="border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin: 10px 0;">
@@ -82,15 +86,15 @@ export const Downloads = () => {
                 </thead>
                 <tbody>
                   ${pkg.items.map(item => {
-                    const clothingType = clothingTypes.find(ct => ct.id === item.clothingTypeId);
-                    return `
+      const clothingType = clothingTypes.find(ct => ct.id === item.clothingTypeId);
+      return `
                       <tr>
                         <td style="padding: 8px;">${clothingType?.name}</td>
                         <td style="padding: 8px;">${item.quantity}</td>
                         <td style="padding: 8px;">${item.weight}</td>
                       </tr>
                     `;
-                  }).join('')}
+    }).join('')}
                 </tbody>
               </table>
             </div>
@@ -118,7 +122,7 @@ export const Downloads = () => {
   const generateBatchPDF = () => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
-    
+
     let content = `
       <html>
         <head>
@@ -157,14 +161,14 @@ export const Downloads = () => {
             </thead>
             <tbody>
     `;
-    
+
     filteredRols.forEach(rol => {
       const unit = units.find(u => u.id === rol.unitId);
-      
+
       (rol.packages || []).forEach((pkg, pIdx) => {
         pkg.items.forEach((item, index) => {
           const clothingType = clothingTypes.find(ct => ct.id === item.clothingTypeId);
-          
+
           content += `
             <tr>
               <td>${pIdx === 0 && index === 0 ? rol.number : ''}</td>
@@ -179,14 +183,14 @@ export const Downloads = () => {
         });
       });
     });
-    
+
     content += `
             </tbody>
           </table>
         </body>
       </html>
     `;
-    
+
     printWindow.document.write(content);
     printWindow.document.close();
     printWindow.print();
@@ -226,7 +230,7 @@ export const Downloads = () => {
                 </SelectContent>
               </Select>
             </div>
-            
+
             <div className="space-y-2">
               <Label htmlFor="format">Formato</Label>
               <Select value={selectedFormat} onValueChange={setSelectedFormat}>
@@ -240,7 +244,7 @@ export const Downloads = () => {
               </Select>
             </div>
           </div>
-          
+
           {selectedFormat === 'batch' && (
             <div className="pt-4">
               <Button onClick={generateBatchPDF} className="w-full md:w-auto">
@@ -256,7 +260,7 @@ export const Downloads = () => {
       {selectedFormat === 'individual' && (
         <div className="space-y-4">
           <h2 className="text-xl font-semibold">ROLs Disponíveis para Download</h2>
-          
+
           {filteredRols.length === 0 ? (
             <Card>
               <CardContent className="text-center py-8">
@@ -268,17 +272,17 @@ export const Downloads = () => {
             <div className="grid gap-4">
               {filteredRols.map((rol) => {
                 const unit = units.find(u => u.id === rol.unitId);
-      const totalWeight = (rol.packages || []).reduce((sum, pkg) => sum + pkg.items.reduce((s, i) => s + i.weight, 0), 0);
-      const totalQuantity = (rol.packages || []).reduce((sum, pkg) => sum + pkg.items.reduce((s, i) => s + i.quantity, 0), 0);
-                
+                const totalWeight = (rol.packages || []).reduce((sum, pkg) => sum + pkg.items.reduce((s, i) => s + i.weight, 0), 0);
+                const totalQuantity = (rol.packages || []).reduce((sum, pkg) => sum + pkg.items.reduce((s, i) => s + i.quantity, 0), 0);
+
                 return (
                   <Card key={rol.id}>
                     <CardContent className="flex items-center justify-between p-6">
                       <div className="space-y-2">
                         <div className="flex items-center space-x-2">
                           <h3 className="font-semibold">ROL {rol.number}</h3>
-                          <Badge className={rol.sector === 'Área Limpa' ? 'bg-success' : 'bg-warning'}>
-                            {rol.sector}
+                          <Badge className={sectors.find(s => s.id === rol.sectorId)?.name === 'Expedição' ? 'bg-success' : 'bg-warning'}>
+                            {sectors.find(s => s.id === rol.sectorId)?.name || 'N/A'}
                           </Badge>
                         </div>
                         <div className="flex items-center space-x-4 text-sm text-muted-foreground">
@@ -288,7 +292,7 @@ export const Downloads = () => {
                           <span>{totalWeight.toFixed(1)} kg</span>
                         </div>
                       </div>
-                      
+
                       <Button onClick={() => generateIndividualPDF(rol)}>
                         <Download className="h-4 w-4 mr-2" />
                         Baixar PDF

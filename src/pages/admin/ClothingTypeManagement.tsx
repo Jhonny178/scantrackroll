@@ -14,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { ClothingType } from '@/types';
 
 export const ClothingTypeManagement = () => {
   const { clothingTypes, addClothingType, updateClothingType, deleteClothingType } = useData();
@@ -24,7 +25,7 @@ export const ClothingTypeManagement = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!typeName.trim()) {
       toast({
         title: "Erro",
@@ -47,7 +48,7 @@ export const ClothingTypeManagement = () => {
         description: "Tipo de roupa criado com sucesso",
       });
     }
-    
+
     resetForm();
   };
 
@@ -57,7 +58,7 @@ export const ClothingTypeManagement = () => {
     setIsDialogOpen(false);
   };
 
-  const handleEdit = (type: any) => {
+  const handleEdit = (type: ClothingType) => {
     setTypeName(type.name);
     setEditingType(type.id);
     setIsDialogOpen(true);
@@ -78,7 +79,7 @@ export const ClothingTypeManagement = () => {
           <h1 className="text-3xl font-bold text-foreground">Gerenciar Tipos de Roupa</h1>
           <p className="text-muted-foreground">Administre os tipos de roupas disponíveis</p>
         </div>
-        
+
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button>

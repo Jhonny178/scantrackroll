@@ -14,6 +14,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
+import { PackageType } from '@/types';
 
 export const PackageTypeManagement = () => {
     const { packageTypes, addPackageType, updatePackageType, deletePackageType } = useData();
@@ -57,7 +58,7 @@ export const PackageTypeManagement = () => {
         setIsDialogOpen(false);
     };
 
-    const handleEdit = (type: any) => {
+    const handleEdit = (type: PackageType) => {
         setTypeName(type.name);
         setEditingType(type.id);
         setIsDialogOpen(true);

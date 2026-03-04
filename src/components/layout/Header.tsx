@@ -1,47 +1,43 @@
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { LogOut, User, Building2 } from "lucide-react";
+import { LogOut, Building2 } from "lucide-react";
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem,
-  DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-const roleLabels: Record<string, string> = {
-  admin: 'Administrador',
-  supervisor: 'Supervisor',
-  motorista: 'Motorista',
-  cliente: 'Cliente',
-  user: 'Usuário',
-};
+import { Badge } from "@/components/ui/badge";
 
 export const Header = () => {
   const { user, logout } = useAuth();
+
   if (!user) return null;
 
   return (
-    <header className="bg-card border-b border-border px-6 py-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-4">
-          <div className="flex items-center space-x-2">
-            <Building2 className="h-8 w-8 text-primary" />
-            <h1 className="text-2xl font-bold text-primary">ROL Manager</h1>
-          </div>
-          <div className="text-sm text-muted-foreground">Sistema de Gestão de Roupas Hospitalares</div>
-        </div>
+    <header className="h-16 border-b border-border bg-card px-6 flex items-center justify-between sticky top-0 z-10">
+      <div className="flex items-center space-x-2">
+        <Building2 className="h-6 w-6 text-primary" />
+        <span className="font-bold text-xl text-primary">ROL Manager</span>
+      </div>
+
+      <div className="flex items-center space-x-4">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="flex items-center space-x-2">
-              <User className="h-4 w-4" /><span>{user.name}</span>
+              <Badge variant="outline" className={user.sectorId === 'limpa-id' ? "text-success border-success" : "text-warning border-warning"}>
+                {user.sectorId === 'limpa-id' ? 'Expedição' : 'Coleta'}
+              </Badge><span>{user.name}</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-sm">
-              <strong>Perfil:</strong> {roleLabels[user.role] || 'Usuário'}
-            </DropdownMenuItem>
-            <DropdownMenuItem className="text-sm">
-              <strong>Setor:</strong> {user.sector}
+            <DropdownMenuItem className="flex flex-col items-start">
+              <span className="text-xs text-muted-foreground">Logado como</span>
+              <span className="text-sm font-medium">{user.email}</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={logout} className="text-destructive">

@@ -64,7 +64,9 @@ export const MotoristaPanel = () => {
     if (scannerRef.current) {
       try {
         await scannerRef.current.stop();
-      } catch (e) { }
+      } catch (e) {
+        // Silently fail if stop is called when not running
+      }
       scannerRef.current = null;
     }
     setScanning(false);

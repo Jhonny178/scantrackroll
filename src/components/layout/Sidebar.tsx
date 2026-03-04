@@ -14,7 +14,7 @@ export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
   const { user } = useAuth();
 
   const adminMenuItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: Home },
+    { id: 'dashboard', label: 'Início', icon: Home },
     { id: 'users', label: 'Usuários', icon: Users },
     { id: 'units', label: 'Unidades', icon: Building },
     { id: 'clothing-types', label: 'Tipos de Roupa', icon: ShirtIcon },
@@ -25,14 +25,14 @@ export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
   ];
 
   const userCleanMenuItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: Home },
+    { id: 'dashboard', label: 'Início', icon: Home },
     { id: 'new-rol', label: 'Novo ROL', icon: Plus },
     { id: 'rol-list', label: 'Lista de ROLs', icon: FileText },
     { id: 'downloads', label: 'Downloads', icon: Download },
   ];
 
   const userDirtyMenuItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: Home },
+    { id: 'dashboard', label: 'Início', icon: Home },
     { id: 'new-rol', label: 'Novo ROL', icon: Plus },
     { id: 'area-suja-reception', label: 'Receber para Lavagem', icon: PackageOpen },
     { id: 'rol-list', label: 'Lista de ROLs', icon: FileText },

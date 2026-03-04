@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,12 +30,12 @@ export const SupervisorDashboard = () => {
   const [filterType, setFilterType] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
 
-  const getUserName = (userId: string) => {
+  const getUserName = useCallback((userId: string) => {
     const u = users.find(user => user.id === userId);
     return u?.name || 'N/A';
-  };
+  }, [users]);
 
-  const getUnitName = (unitId: string) => units.find(u => u.id === unitId)?.name || 'N/A';
+  const getUnitName = useCallback((unitId: string) => units.find(u => u.id === unitId)?.name || 'N/A', [units]);
 
   const filteredRols = useMemo(() => {
     return rols.filter(rol => {
@@ -48,7 +48,7 @@ export const SupervisorDashboard = () => {
         getUserName(rol.userId).toLowerCase().includes(searchTerm.toLowerCase());
       return matchesStatus && matchesUnit && matchesType && matchesSearch;
     });
-  }, [rols, filterStatus, filterUnit, filterType, searchTerm]);
+  }, [rols, filterStatus, filterUnit, filterType, searchTerm, getUserName]);
 
   const stats = useMemo(() => ({
     total: rols.length,
