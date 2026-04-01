@@ -7,9 +7,20 @@ import { useToast } from "@/hooks/use-toast";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 export const Dashboard = () => {
-  const { user } = useAuth();
-  const { units, clothingTypes, rols, users, deleteAllRols } = useData();
+  const { user, activeFilterLocationId } = useAuth();
+  const { units: allUnits, clothingTypes, rols: allRols, users: allUsers, deleteAllRols } = useData();
   const { toast } = useToast();
+
+  let units = allUnits;
+  let rols = allRols;
+  let users = allUsers;
+
+  if ((user?.role === 'admin' || user?.role === 'supervisor') && activeFilterLocationId && activeFilterLocationId !== 'all') {
+    units = allUnits.filter(u => u.locationId === activeFilterLocationId);
+    const filteredUnitIds = units.map(u => u.id);
+    rols = allRols.filter(rol => filteredUnitIds.includes(rol.unitId));
+    users = allUsers.filter(u => filteredUnitIds.includes(u.unitId));
+  }
 
   const todayRols = rols.filter(rol => {
     const today = new Date().toDateString();
@@ -25,130 +36,120 @@ export const Dashboard = () => {
   if (user?.role === 'admin') {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Painel Administrativo</h1>
-          <p className="text-muted-foreground">Visão geral do sistema ROL</p>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Painel Administrativo</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Visão geral e desempenho do sistema ROL</p>
+          </div>
+          {rols.length > 0 && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 hover:border-red-300 transition-colors gap-2">
+                  <span className="material-symbols-outlined text-sm">delete_sweep</span>
+                  Limpar Todos os ROLs
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent className="rounded-xl">
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Esta ação excluirá permanentemente todos os ROLs cadastrados no sistema.
+                    Esta ação não pode ser desfeita.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel className="rounded-lg">Cancelar</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => {
+                      deleteAllRols();
+                      toast({ title: "Sucesso", description: "Todos os ROLs foram excluídos." });
+                    }}
+                    className="rounded-lg bg-red-600 text-white hover:bg-red-700"
+                  >
+                    Confirmar Exclusão
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total de Usuários</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{users.length}</div>
-              <p className="text-xs text-muted-foreground">
-                Usuários cadastrados
-              </p>
-            </CardContent>
-          </Card>
+        {/* Resumo/Métricas */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm p-5 hover:border-primary/30 transition-colors">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Total de Usuários</p>
+              <span className="material-symbols-outlined text-primary bg-primary/10 p-1.5 rounded-lg">group</span>
+            </div>
+            <p className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white mt-3">{users.length}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Usuários cadastrados</p>
+          </div>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Unidades</CardTitle>
-              <Building className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{units.length}</div>
-              <p className="text-xs text-muted-foreground">
-                Unidades hospitalares
-              </p>
-            </CardContent>
-          </Card>
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm p-5 hover:border-primary/30 transition-colors">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Unidades</p>
+              <span className="material-symbols-outlined text-emerald-600 bg-emerald-600/10 p-1.5 rounded-lg">domain</span>
+            </div>
+            <p className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white mt-3">{units.length}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Unidades hospitalares</p>
+          </div>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Tipos de Roupa</CardTitle>
-              <ShirtIcon className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{clothingTypes.length}</div>
-              <p className="text-xs text-muted-foreground">
-                Tipos cadastrados
-              </p>
-            </CardContent>
-          </Card>
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm p-5 hover:border-primary/30 transition-colors">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Tipos de Roupa</p>
+              <span className="material-symbols-outlined text-amber-600 bg-amber-600/10 p-1.5 rounded-lg">checkroom</span>
+            </div>
+            <p className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white mt-3">{clothingTypes.length}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Tipos cadastrados</p>
+          </div>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">ROLs Total</CardTitle>
-              <FileText className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center justify-between">
-                <div className="text-2xl font-bold">{rols.length}</div>
-                {rols.length > 0 && (
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="ghost" size="sm" className="h-8 text-destructive hover:text-destructive hover:bg-destructive/10">
-                        <Trash2 className="h-4 w-4 mr-1" /> Limpar Tudo
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          Esta ação excluirá permanentemente todos os ROLs cadastrados no sistema.
-                          Esta ação não pode ser desfeita.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={() => {
-                            deleteAllRols();
-                            toast({ title: "Sucesso", description: "Todos os ROLs foram excluídos." });
-                          }}
-                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                        >
-                          Confirmar Exclusão
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                ROLs processados
-              </p>
-            </CardContent>
-          </Card>
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm p-5 hover:border-primary/30 transition-colors">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium text-slate-500 dark:text-slate-400">ROLs Total</p>
+              <span className="material-symbols-outlined text-indigo-600 bg-indigo-600/10 p-1.5 rounded-lg">receipt_long</span>
+            </div>
+            <p className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white mt-3">{rols.length}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">ROLs processados</p>
+          </div>
         </div>
 
+        {/* Charts & Lists */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>ROLs por Unidade</CardTitle>
-              <CardDescription>Distribuição de ROLs por unidade hospitalar</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {units.map(unit => {
-                  const unitRols = rols.filter(rol => rol.unitId === unit.id);
-                  return (
-                    <div key={unit.id} className="flex items-center justify-between">
-                      <span className="text-sm font-medium">{unit.name}</span>
-                      <span className="text-sm text-muted-foreground">{unitRols.length} ROLs</span>
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+            <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <h3 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">ROLs por Unidade</h3>
+            </div>
+            <div className="p-5 space-y-4">
+              {units.map(unit => {
+                const unitRols = rols.filter(rol => rol.unitId === unit.id);
+                const perc = rols.length > 0 ? (unitRols.length / rols.length) * 100 : 0;
+                return (
+                  <div key={unit.id} className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">{unit.name}</span>
+                      <span className="text-sm font-bold text-primary">{unitRols.length}</span>
                     </div>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
+                    <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                      <div className="bg-primary h-full rounded-full transition-all" style={{ width: `${perc}%` }}></div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Atividade Recente</CardTitle>
-              <CardDescription>ROLs criados hoje</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold mb-2">{todayRols.length}</div>
-              <p className="text-sm text-muted-foreground">
-                ROLs processados hoje
-              </p>
-            </CardContent>
-          </Card>
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+            <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <h3 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">Atividade Recente (Hoje)</h3>
+            </div>
+            <div className="p-8 flex flex-col items-center justify-center text-center">
+              <div className="h-16 w-16 bg-primary/10 text-primary rounded-full flex items-center justify-center mb-4">
+                <span className="material-symbols-outlined text-3xl">today</span>
+              </div>
+              <div className="text-4xl font-black text-slate-900 dark:text-white mb-2">{todayRols.length}</div>
+              <p className="text-slate-500 dark:text-slate-400">ROLs processados hoje</p>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -156,77 +157,69 @@ export const Dashboard = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-foreground">Meu Painel</h1>
-        <p className="text-muted-foreground">Bem-vindo, {user?.name}</p>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Meu Painel</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Bem-vindo, <span className="font-semibold text-slate-700 dark:text-slate-300">{user?.name}</span></p>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Meus ROLs</CardTitle>
-            <FileText className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{userRols.length}</div>
-            <p className="text-xs text-muted-foreground">
-              ROLs criados por você
-            </p>
-          </CardContent>
-        </Card>
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm p-5 hover:border-primary/30 transition-colors">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Meus ROLs</p>
+            <span className="material-symbols-outlined text-primary bg-primary/10 p-1.5 rounded-lg">description</span>
+          </div>
+          <p className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white mt-3">{userRols.length}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">ROLs criados por você</p>
+        </div>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Hoje</CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{todayRols.filter(rol => rol.userId === user?.id).length}</div>
-            <p className="text-xs text-muted-foreground">
-              ROLs criados hoje
-            </p>
-          </CardContent>
-        </Card>
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm p-5 hover:border-primary/30 transition-colors">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Hoje</p>
+            <span className="material-symbols-outlined text-emerald-600 bg-emerald-600/10 p-1.5 rounded-lg">today</span>
+          </div>
+          <p className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white mt-3">{todayRols.filter(rol => rol.userId === user?.id).length}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">ROLs criados hoje</p>
+        </div>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Peso Total</CardTitle>
-            <Package className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalWeight.toFixed(1)} kg</div>
-            <p className="text-xs text-muted-foreground">
-              Peso processado
-            </p>
-          </CardContent>
-        </Card>
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm p-5 hover:border-primary/30 transition-colors">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Peso Total</p>
+            <span className="material-symbols-outlined text-indigo-600 bg-indigo-600/10 p-1.5 rounded-lg">weight</span>
+          </div>
+          <p className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white mt-3">{totalWeight.toFixed(1)} kg</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Peso total processado</p>
+        </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Meu Perfil</CardTitle>
-          <CardDescription>Informações do seu perfil</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-sm font-medium">Setor</p>
-              <p className={`text-sm px-2 py-1 rounded ${user?.sectorId === 'limpa-id'
-                ? 'bg-success-light text-success'
-                : 'bg-warning-light text-warning'
-                }`}>
-                {user?.sectorId === 'limpa-id' ? 'Expedição' : 'Coleta'}
-              </p>
-            </div>
-            <div>
-              <p className="text-sm font-medium">Unidade</p>
-              <p className="text-sm text-muted-foreground">
-                {units.find(u => u.id === user?.unitId)?.name || 'N/A'}
-              </p>
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden mt-6">
+        <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3">
+          <span className="material-symbols-outlined text-slate-400">person</span>
+          <h3 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">Meu Perfil</h3>
+        </div>
+        <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800">
+            <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Setor</p>
+            <div className={`mt-2 py-1.5 px-3 rounded-md text-sm font-bold inline-flex items-center gap-2 ${user?.sectorId === 'limpa-id'
+              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
+              : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
+              }`}>
+              <span className="material-symbols-outlined text-sm">
+                {user?.sectorId === 'limpa-id' ? 'local_shipping' : 'rv_hookup'}
+              </span>
+              {user?.sectorId === 'limpa-id' ? 'Expedição' : 'Coleta'}
             </div>
           </div>
-        </CardContent>
-      </Card>
+          <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800">
+            <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Unidade</p>
+            <p className="mt-2 text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+              <span className="material-symbols-outlined text-slate-400">domain</span>
+              {units.find(u => u.id === user?.unitId)?.name || 'Não informada'}
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

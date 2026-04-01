@@ -85,25 +85,26 @@ export const SignatureCanvas: React.FC<SignatureCanvasProps> = ({ onSignatureCha
   };
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <label className="text-sm font-medium">{label}</label>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between px-2">
+        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{label}</label>
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           size="sm"
           onClick={clearSignature}
+          className="h-8 px-3 text-red-500 hover:text-red-600 hover:bg-red-50 rounded-lg text-[10px] font-black transition-all"
         >
-          <Eraser className="h-4 w-4 mr-2" />
-          Limpar
+          <span className="material-symbols-outlined text-sm mr-1.5">backspace</span>
+          LIMPAR
         </Button>
       </div>
-      <div className="border rounded-lg p-2 bg-white">
+      <div className="border-2 border-slate-100 dark:border-slate-800 rounded-2xl p-3 bg-white dark:bg-slate-950 shadow-sm transition-all focus-within:border-primary/30">
         <canvas
           ref={canvasRef}
-          width={400}
-          height={150}
-          className="border rounded cursor-crosshair touch-none w-full"
+          width={800}
+          height={300}
+          className="cursor-crosshair touch-none w-full h-[150px] md:h-[200px]"
           onMouseDown={startDrawing}
           onMouseMove={draw}
           onMouseUp={stopDrawing}

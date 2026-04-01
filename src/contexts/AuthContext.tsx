@@ -4,6 +4,8 @@ import { User, AuthState } from '@/types';
 interface AuthContextType extends AuthState {
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
+  activeFilterLocationId: string | 'all';
+  setActiveFilterLocationId: (id: string | 'all') => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -22,6 +24,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     user: null,
     isAuthenticated: false,
   });
+  const [activeFilterLocationId, setActiveFilterLocationId] = useState<string | 'all'>('all');
 
   useEffect(() => {
     const mockUsers: User[] = [
@@ -91,7 +94,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   return (
-    <AuthContext.Provider value={{ ...authState, login, logout }}>
+    <AuthContext.Provider value={{ ...authState, login, logout, activeFilterLocationId, setActiveFilterLocationId }}>
       {children}
     </AuthContext.Provider>
   );

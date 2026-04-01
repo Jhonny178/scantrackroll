@@ -16,11 +16,11 @@
     --popover: 0 0% 100%;
     --popover-foreground: 215 25% 27%;
 
-    /* Primary: Professional medical blue */
-    --primary: 210 100% 46%;
+    /* Primary: Professional medical blue (Stitch UI #137fec) */
+    --primary: 210 85% 50%;
     --primary-foreground: 0 0% 100%;
-    --primary-light: 210 100% 92%;
-    --primary-dark: 210 100% 35%;
+    --primary-light: 210 85% 92%;
+    --primary-dark: 210 85% 40%;
 
     /* Secondary: Clean hospital white/light blue */
     --secondary: 210 40% 96%;
@@ -119,5 +119,22 @@
 
   body {
     @apply bg-background text-foreground;
+    font-family: 'Inter', sans-serif;
+  }
+}
+
+@layer utilities {
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 4px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
   }
 }

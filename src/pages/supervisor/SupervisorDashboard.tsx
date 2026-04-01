@@ -12,6 +12,7 @@ import { CalendarDays, FileText, Weight, Users, Eye, Search, History, Package, D
 import { useData } from "@/hooks/useData";
 import { QRCodeSVG } from 'qrcode.react';
 import { statusLabel, generateROLPDF } from "@/lib/pdf-utils";
+import { useAuth } from "@/contexts/AuthContext";
 
 const statusColor: Record<string, string> = {
   expedido: 'bg-blue-100 text-blue-800 border-blue-300',
@@ -23,7 +24,20 @@ const statusColor: Record<string, string> = {
 };
 
 export const SupervisorDashboard = () => {
-  const { rols, units, users, clothingTypes, sectors } = useData();
+  const { activeFilterLocationId } = useAuth();
+  const { rols: allRols, units: allUnits, users, clothingTypes, sectors } = useData();
+
+  const units = useMemo(() => {
+    if (!activeFilterLocationId || activeFilterLocationId === 'all') return allUnits;
+    return allUnits.filter(u => u.locationId === activeFilterLocationId);
+  }, [allUnits, activeFilterLocationId]);
+
+  const rols = useMemo(() => {
+    if (!activeFilterLocationId || activeFilterLocationId === 'all') return allRols;
+    const unitIds = units.map(u => u.id);
+    return allRols.filter(r => unitIds.includes(r.unitId));
+  }, [allRols, units, activeFilterLocationId]);
+
   const [selectedROL, setSelectedROL] = useState<ROL | null>(null);
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterUnit, setFilterUnit] = useState('all');

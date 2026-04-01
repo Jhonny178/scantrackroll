@@ -18,7 +18,11 @@ export const useData = () => {
 
     if (currentLocations.length === 0) {
       const manaus: Location = { id: 'manaus-id', name: 'Manaus', createdAt: new Date() };
-      currentLocations = [manaus];
+      const boavista: Location = { id: 'boavista-id', name: 'Boa Vista', createdAt: new Date() };
+      const palmas: Location = { id: 'palmas-id', name: 'Palmas', createdAt: new Date() };
+      const timon: Location = { id: 'timon-id', name: 'Timon', createdAt: new Date() };
+      const joaopessoa: Location = { id: 'joaopessoa-id', name: 'João Pessoa', createdAt: new Date() };
+      currentLocations = [manaus, boavista, palmas, timon, joaopessoa];
       localStorage.setItem('rol_locations', JSON.stringify(currentLocations));
 
       // Migrate existing units to Manaus and add PLANTA category
