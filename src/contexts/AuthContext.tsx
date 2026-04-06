@@ -30,27 +30,27 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const mockUsers: User[] = [
       {
         id: '1', name: 'Admin Sistema', email: 'admin@hospital.com',
-        password: 'admin123', role: 'admin', unitId: '1', sectorId: 'limpa-id', createdAt: new Date(),
+        password: 'admin123', role: 'admin', locationId: 'manaus-id', unitId: '1', sectorId: 'limpa-id', createdAt: new Date(),
       },
       {
         id: '2', name: 'Maria Silva', email: 'maria@hospital.com',
-        password: 'user123', role: 'user', unitId: '1', sectorId: 'limpa-id', createdAt: new Date(),
+        password: 'user123', role: 'user', locationId: 'manaus-id', unitId: '1', sectorId: 'limpa-id', createdAt: new Date(),
       },
       {
         id: '3', name: 'João Santos', email: 'joao@hospital.com',
-        password: 'b@123456', role: 'user', unitId: '2', sectorId: 'suja-id', createdAt: new Date(),
+        password: 'b@123456', role: 'user', locationId: 'manaus-id', unitId: '2', sectorId: 'suja-id', createdAt: new Date(),
       },
       {
         id: '4', name: 'Carlos Supervisor', email: 'supervisor@hospital.com',
-        password: 'supervisor123', role: 'supervisor', unitId: '1', sectorId: 'limpa-id', createdAt: new Date(),
+        password: 'supervisor123', role: 'supervisor', locationId: 'manaus-id', unitId: '1', sectorId: 'limpa-id', createdAt: new Date(),
       },
       {
         id: '5', name: 'Pedro Motorista', email: 'motorista@hospital.com',
-        password: 'br123', role: 'motorista', unitId: '1', sectorId: 'limpa-id', createdAt: new Date(),
+        password: 'br123', role: 'motorista', locationId: 'manaus-id', unitId: '1', sectorId: 'limpa-id', createdAt: new Date(),
       },
       {
         id: '6', name: 'Ana Cliente', email: 'cliente@hospital.com',
-        password: 'br123', role: 'cliente', unitId: '1', sectorId: 'limpa-id', createdAt: new Date(),
+        password: 'br123', role: 'cliente', locationId: 'manaus-id', unitId: '1', sectorId: 'limpa-id', createdAt: new Date(),
       },
     ];
 

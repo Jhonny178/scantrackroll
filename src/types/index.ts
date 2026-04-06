@@ -7,6 +7,7 @@ export interface User {
   email: string;
   password: string;
   role: UserRole;
+  locationId: string;
   unitId: string;
   sectorId: string;
   createdAt: Date;

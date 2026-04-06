@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/dialog";
 
 export const UserManagement = () => {
-  const { users, units, sectors, addUser, updateUser, deleteUser } = useData();
+  const { users, units, locations, sectors, addUser, updateUser, deleteUser } = useData();
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<string | null>(null);
@@ -28,6 +28,7 @@ export const UserManagement = () => {
     email: '',
     password: '',
     role: 'user' as 'admin' | 'user' | 'supervisor' | 'motorista' | 'cliente',
+    locationId: '',
     unitId: '',
     sectorId: '',
   });
@@ -51,6 +52,7 @@ export const UserManagement = () => {
         name: formData.name,
         email: formData.email,
         role: formData.role,
+        locationId: formData.locationId,
         unitId: formData.unitId,
         sectorId: formData.sectorId,
       };
@@ -92,6 +94,7 @@ export const UserManagement = () => {
       email: '',
       password: '',
       role: 'user',
+      locationId: '',
       unitId: '',
       sectorId: '',
     });
@@ -105,6 +108,7 @@ export const UserManagement = () => {
       email: user.email,
       password: '', // Don't pre-fill password for security
       role: user.role,
+      locationId: user.locationId || 'manaus-id',
       unitId: user.unitId,
       sectorId: user.sectorId,
     });
@@ -202,16 +206,36 @@ export const UserManagement = () => {
               </div>
 
               <div className="space-y-2">
+                <Label htmlFor="location">Localidade</Label>
+                <Select
+                  value={formData.locationId}
+                  onValueChange={(value) => setFormData({ ...formData, locationId: value, unitId: '' })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione uma localidade" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {locations.map((loc) => (
+                      <SelectItem key={loc.id} value={loc.id}>
+                        {loc.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
                 <Label htmlFor="unit">Unidade</Label>
                 <Select
                   value={formData.unitId}
                   onValueChange={(value) => setFormData({ ...formData, unitId: value })}
+                  disabled={!formData.locationId}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione uma unidade" />
                   </SelectTrigger>
                   <SelectContent>
-                    {units.map((unit) => (
+                    {units.filter(u => u.locationId === formData.locationId).map((unit) => (
                       <SelectItem key={unit.id} value={unit.id}>
                         {unit.name}
                       </SelectItem>
@@ -271,7 +295,10 @@ export const UserManagement = () => {
               </div>
               <div className="flex items-center space-x-2">
                 <div className="text-right text-sm">
-                  <p className="font-medium">
+                  <p className="font-bold text-primary mb-1">
+                    {locations.find(l => l.id === user.locationId)?.name || 'N/A'}
+                  </p>
+                  <p className="font-medium text-slate-700">
                     {units.find(u => u.id === user.unitId)?.name || 'N/A'}
                   </p>
                   <p className="text-muted-foreground">

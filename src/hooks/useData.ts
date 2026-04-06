@@ -86,6 +86,20 @@ export const useData = () => {
       localStorage.setItem('rol_users', JSON.stringify(currentUsersInMigration));
     }
 
+    // LocationId migration for all existing users (force manaus-id if missing)
+    let currentUsersForLocation: User[] = JSON.parse(localStorage.getItem('rol_users') || '[]');
+    let usersUpdatedLocation = false;
+    currentUsersForLocation = currentUsersForLocation.map(user => {
+      if (!user.locationId) {
+        usersUpdatedLocation = true;
+        return { ...user, locationId: 'manaus-id' };
+      }
+      return user;
+    });
+    if (usersUpdatedLocation) {
+      localStorage.setItem('rol_users', JSON.stringify(currentUsersForLocation));
+    }
+
     if (!localStorage.getItem('rol_auto_configs')) {
       localStorage.setItem('rol_auto_configs', JSON.stringify([]));
     }
