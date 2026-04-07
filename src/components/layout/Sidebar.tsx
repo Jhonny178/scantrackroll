@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import {
-  Home, FileText, Plus, Download, Settings, Users, Building, ShirtIcon, Truck, ClipboardCheck, PackageOpen, Package, MapPin, CalendarClock, Layers
+  Home, FileText, Plus, Download, Settings, Users, Building, ShirtIcon, Truck, ClipboardCheck, PackageOpen, Package, MapPin, CalendarClock, Layers, Shield
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +21,7 @@ export const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
     { id: 'package-types', label: 'Tipos de Pacote', icon: Package },
     { id: 'locations', label: 'Localidades', icon: MapPin },
     { id: 'sectors', label: 'Setores', icon: Layers },
+    { id: 'roles', label: 'Perfis', icon: Shield },
     { id: 'auto-rol', label: 'ROL Automático', icon: CalendarClock },
   ];
 

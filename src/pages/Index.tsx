@@ -9,6 +9,7 @@ import { PackageTypeManagement } from "./admin/PackageTypeManagement";
 import { LocationManagement } from "./admin/LocationManagement";
 import { SectorManagement } from "./admin/SectorManagement";
 import { AutoROLManagement } from "./admin/AutoROLManagement";
+import { RoleManagement } from "./admin/RoleManagement";
 import { NewROL } from "./user/NewROL";
 import { ROLList } from "./user/ROLList";
 import { Downloads } from "./user/Downloads";
@@ -41,9 +42,14 @@ const Index = () => {
 
   if (!isAuthenticated) return <Login />;
 
+  const handleEditDraft = (id: string) => {
+    setEditingRolId(id);
+    setActiveTab('new-rol');
+  };
+
   const renderContent = () => {
     switch (activeTab) {
-      case 'dashboard': return <Dashboard />;
+      case 'dashboard': return <Dashboard onEditDraft={handleEditDraft} />;
       case 'users': return <UserManagement />;
       case 'units': return <UnitManagement />;
       case 'clothing-types': return <ClothingTypeManagement />;
@@ -51,6 +57,7 @@ const Index = () => {
       case 'locations': return <LocationManagement />;
       case 'sectors': return <SectorManagement />;
       case 'auto-rol': return <AutoROLManagement />;
+      case 'roles': return <RoleManagement />;
       case 'new-rol': return <NewROL editingRolId={editingRolId} onComplete={() => { setEditingRolId(null); setActiveTab('rol-list'); }} />;
       case 'rol-list': return <ROLList onEdit={(id) => { setEditingRolId(id); setActiveTab('new-rol'); }} />;
       case 'downloads': return <Downloads />;
@@ -58,7 +65,7 @@ const Index = () => {
       case 'supervisor-dashboard': return <SupervisorDashboard />;
       case 'motorista-panel': return <MotoristaPanel />;
       case 'cliente-panel': return <ClientePanel />;
-      default: return <Dashboard />;
+      default: return <Dashboard onEditDraft={handleEditDraft} />;
     }
   };
 

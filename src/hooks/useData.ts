@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Unit, ClothingType, ROL, User, ROLStatus, ROLStatusChange, PackageType, Location, AutoROLConfig, Sector } from '@/types';
+import { Unit, ClothingType, ROL, User, ROLStatus, ROLStatusChange, PackageType, Location, AutoROLConfig, Sector, Role } from '@/types';
 
 export const useData = () => {
   const [units, setUnits] = useState<Unit[]>([]);
@@ -10,6 +10,7 @@ export const useData = () => {
   const [autoROLConfigs, setAutoROLConfigs] = useState<AutoROLConfig[]>([]);
   const [rols, setRols] = useState<ROL[]>([]);
   const [users, setUsers] = useState<User[]>([]);
+  const [roles, setRoles] = useState<Role[]>([]);
 
   useEffect(() => {
     // Locations and Units migration
@@ -113,6 +114,18 @@ export const useData = () => {
       localStorage.setItem('rol_package_types', JSON.stringify(currentPackageTypes));
     }
 
+    // Roles Migration/Seeding
+    let currentRoles: Role[] = JSON.parse(localStorage.getItem('rol_roles') || '[]');
+    if (currentRoles.length === 0) {
+      const admin: Role = { id: 'admin', name: 'Administrador', description: 'Acesso total ao sistema', createdAt: new Date() };
+      const supervisor: Role = { id: 'supervisor', name: 'Supervisor', description: 'Gestão de unidades e relatórios', createdAt: new Date() };
+      const motorista: Role = { id: 'motorista', name: 'Motorista', description: 'Realiza coletas e entregas', createdAt: new Date() };
+      const cliente: Role = { id: 'cliente', name: 'Cliente', description: 'Visualiza manifestos e solicita coletas', createdAt: new Date() };
+      const user: Role = { id: 'user', name: 'Usuário', description: 'Operador de lavanderia', createdAt: new Date() };
+      currentRoles = [admin, supervisor, motorista, cliente, user];
+      localStorage.setItem('rol_roles', JSON.stringify(currentRoles));
+    }
+
     setUnits(currentUnits);
     setClothingTypes(JSON.parse(localStorage.getItem('rol_clothing_types') || '[]'));
     setPackageTypes(currentPackageTypes);
@@ -121,6 +134,7 @@ export const useData = () => {
     setAutoROLConfigs(currentAutoConfigs);
     setRols(currentRols);
     setUsers(JSON.parse(localStorage.getItem('rol_users') || '[]'));
+    setRoles(currentRoles);
 
     // Check for Auto ROL creation
     const configs: AutoROLConfig[] = JSON.parse(localStorage.getItem('rol_auto_configs') || '[]');
@@ -222,6 +236,13 @@ export const useData = () => {
     localStorage.setItem('rol_package_types', JSON.stringify(updatedTypes));
   };
 
+  const addRole = (role: Omit<Role, 'id' | 'createdAt'>) => {
+    const newRole: Role = { ...role, id: role.name.toLowerCase().replace(/\s+/g, '-'), createdAt: new Date() };
+    const updated = [...roles, newRole];
+    setRoles(updated);
+    localStorage.setItem('rol_roles', JSON.stringify(updated));
+  };
+
   const addUser = (user: Omit<User, 'id' | 'createdAt'>) => {
     const newUser: User = { ...user, id: Date.now().toString(), createdAt: new Date() };
     const updatedUsers = [...users, newUser];
@@ -312,6 +333,12 @@ export const useData = () => {
     localStorage.setItem('rol_package_types', JSON.stringify(updatedTypes));
   };
 
+  const updateRole = (id: string, roleData: Partial<Omit<Role, 'id' | 'createdAt'>>) => {
+    const updated = roles.map(role => role.id === id ? { ...role, ...roleData } : role);
+    setRoles(updated);
+    localStorage.setItem('rol_roles', JSON.stringify(updated));
+  };
+
   const deleteUser = (id: string) => {
     const updatedUsers = users.filter(user => user.id !== id);
     setUsers(updatedUsers);
@@ -354,17 +381,29 @@ export const useData = () => {
     localStorage.setItem('rol_package_types', JSON.stringify(updatedTypes));
   };
 
+  const deleteRole = (id: string) => {
+    const updated = roles.filter(role => role.id !== id);
+    setRoles(updated);
+    localStorage.setItem('rol_roles', JSON.stringify(updated));
+  };
+
   const deleteAllRols = () => {
     setRols([]);
     localStorage.setItem('rol_rols', JSON.stringify([]));
   };
 
+  const deleteROL = (id: string) => {
+    const updatedRols = rols.filter(rol => rol.id !== id);
+    setRols(updatedRols);
+    localStorage.setItem('rol_rols', JSON.stringify(updatedRols));
+  };
+
   return {
-    units, clothingTypes, packageTypes, locations, sectors, autoROLConfigs, rols, users,
-    addUnit, addClothingType, addPackageType, addLocation, addSector, addAutoROLConfig, addUser, addROL,
+    units, clothingTypes, packageTypes, locations, sectors, autoROLConfigs, rols, users, roles,
+    addUnit, addClothingType, addPackageType, addLocation, addSector, addAutoROLConfig, addUser, addROL, addRole,
     updateROLStatus, updateROL,
-    updateUser, updateUnit, updateClothingType, updatePackageType, updateLocation, updateSector, updateAutoROLConfig,
-    deleteUser, deleteUnit, deleteClothingType, deletePackageType, deleteLocation, deleteSector, deleteAutoROLConfig,
+    updateUser, updateUnit, updateClothingType, updatePackageType, updateLocation, updateSector, updateAutoROLConfig, updateRole,
+    deleteUser, deleteUnit, deleteClothingType, deletePackageType, deleteLocation, deleteSector, deleteAutoROLConfig, deleteRole, deleteROL,
     deleteAllRols,
   };
 };

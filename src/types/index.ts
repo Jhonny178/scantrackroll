@@ -1,4 +1,10 @@
-export type UserRole = 'admin' | 'user' | 'supervisor' | 'motorista' | 'cliente';
+export type UserRole = string; // 'admin' | 'user' | 'supervisor' | 'motorista' | 'cliente'
+export interface Role {
+  id: string;
+  name: string;
+  description?: string;
+  createdAt: Date;
+}
 export type ROLStatus = 'em_aberto' | 'expedido' | 'em_transporte' | 'recepcionado' | 'precisa_ser_coletado' | 'coletado' | 'recebido_para_lavagem';
 
 export interface User {
@@ -36,6 +42,7 @@ export interface Location {
 export interface ClothingType {
   id: string;
   name: string;
+  parentId?: string | null;
   createdAt: Date;
 }
 

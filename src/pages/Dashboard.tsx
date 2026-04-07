@@ -6,9 +6,13 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
-export const Dashboard = () => {
+interface DashboardProps {
+  onEditDraft?: (id: string) => void;
+}
+
+export const Dashboard = ({ onEditDraft }: DashboardProps) => {
   const { user, activeFilterLocationId } = useAuth();
-  const { units: allUnits, clothingTypes, rols: allRols, users: allUsers, deleteAllRols } = useData();
+  const { units: allUnits, clothingTypes, rols: allRols, users: allUsers, deleteAllRols, deleteROL } = useData();
   const { toast } = useToast();
 
   let units = allUnits;
@@ -32,6 +36,8 @@ export const Dashboard = () => {
     : rols;
 
   const totalWeight = rols.reduce((sum, rol) => sum + rol.items.reduce((itemSum, item) => itemSum + item.weight, 0), 0);
+
+  const drafts = userRols.filter(rol => rol.status === 'em_aberto');
 
   if (user?.role === 'admin') {
     return (
@@ -220,6 +226,68 @@ export const Dashboard = () => {
           </div>
         </div>
       </div>
+
+      {drafts.length > 0 && (
+        <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 shadow-sm overflow-hidden mt-6">
+          <div className="p-5 border-b border-amber-100 dark:border-amber-800/30 flex items-center gap-3">
+            <span className="material-symbols-outlined text-amber-600">edit_note</span>
+            <h3 className="text-lg font-bold tracking-tight text-amber-900 dark:text-amber-100">Rascunhos Pendentes</h3>
+          </div>
+          <div className="p-5 flex flex-col gap-3">
+            {drafts.map(draft => (
+              <div key={draft.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white dark:bg-slate-900 rounded-lg border border-amber-100 dark:border-amber-800 shadow-sm">
+                <div>
+                  <h4 className="font-bold text-slate-800 dark:text-slate-200">ROL #{draft.number}</h4>
+                  <p className="text-sm text-slate-500 mt-1">Iniciado em {new Date(draft.createdAt).toLocaleDateString()}</p>
+                </div>
+                <div className="flex items-center gap-2 mt-3 sm:mt-0">
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button 
+                        variant="ghost" 
+                        size="icon"
+                        className="text-red-500 hover:text-red-700 hover:bg-red-50 h-10 w-10 shrink-0"
+                        title="Descartar rascunho"
+                      >
+                        <span className="material-symbols-outlined text-lg">delete</span>
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent className="rounded-xl">
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Excluir Rascunho?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Tem certeza de que deseja descartar este rascunho (ROL #{draft.number})? Esta ação não pode ser desfeita.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel className="rounded-lg">Cancelar</AlertDialogCancel>
+                        <AlertDialogAction
+                          onClick={() => {
+                            deleteROL(draft.id);
+                            toast({ title: "Descartado", description: "O rascunho foi excluído com sucesso." });
+                          }}
+                          className="rounded-lg bg-red-600 text-white hover:bg-red-700"
+                        >
+                          Sim, descartar
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                  
+                  <Button 
+                    onClick={() => onEditDraft?.(draft.id)}
+                    variant="outline" 
+                    className="bg-amber-100 hover:bg-amber-200 text-amber-800 border-amber-200"
+                  >
+                    <span className="material-symbols-outlined text-sm mr-2">edit</span>
+                    Continuar
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

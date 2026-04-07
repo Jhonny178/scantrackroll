@@ -19,15 +19,18 @@ import {
 } from "@/components/ui/dialog";
 
 export const UserManagement = () => {
-  const { users, units, locations, sectors, addUser, updateUser, deleteUser } = useData();
+  const { users, units, locations, sectors, roles, addUser, updateUser, deleteUser } = useData();
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [roleFilter, setRoleFilter] = useState('all');
+  const [sectorFilter, setSectorFilter] = useState('all');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     password: '',
-    role: 'user' as 'admin' | 'user' | 'supervisor' | 'motorista' | 'cliente',
+    role: 'user' as string,
     locationId: '',
     unitId: '',
     sectorId: '',
@@ -124,6 +127,14 @@ export const UserManagement = () => {
     });
   };
 
+  const filteredUsers = users.filter(user => {
+    const matchesSearch = user.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                          user.email.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesRole = roleFilter === 'all' || user.role === roleFilter;
+    const matchesSector = sectorFilter === 'all' || user.sectorId === sectorFilter;
+    return matchesSearch && matchesRole && matchesSector;
+  });
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -188,7 +199,7 @@ export const UserManagement = () => {
                 <Label htmlFor="role">Perfil</Label>
                 <Select
                   value={formData.role}
-                  onValueChange={(value: 'admin' | 'user' | 'supervisor' | 'motorista' | 'cliente') =>
+                  onValueChange={(value: string) =>
                     setFormData({ ...formData, role: value })
                   }
                 >
@@ -196,11 +207,11 @@ export const UserManagement = () => {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="user">Usuário</SelectItem>
-                    <SelectItem value="supervisor">Supervisor</SelectItem>
-                    <SelectItem value="motorista">Motorista</SelectItem>
-                    <SelectItem value="cliente">Cliente</SelectItem>
-                    <SelectItem value="admin">Administrador</SelectItem>
+                    {roles.map((role) => (
+                      <SelectItem key={role.id} value={role.id}>
+                        {role.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -269,20 +280,72 @@ export const UserManagement = () => {
         </Dialog>
       </div>
 
+      <div className="flex flex-col sm:flex-row gap-4">
+        <Input
+          placeholder="Buscar por nome ou email..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="max-w-sm"
+        />
+        <Select value={roleFilter} onValueChange={setRoleFilter}>
+          <SelectTrigger className="w-[180px]">
+            <SelectValue placeholder="Filtrar por perfil" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os perfis</SelectItem>
+            {roles.map((role) => (
+              <SelectItem key={role.id} value={role.id}>
+                {role.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={sectorFilter} onValueChange={setSectorFilter}>
+          <SelectTrigger className="w-[180px]">
+            <SelectValue placeholder="Filtrar por setor" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os setores</SelectItem>
+            {sectors.map((sector) => (
+              <SelectItem key={sector.id} value={sector.id}>
+                {sector.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
       <div className="grid gap-4">
-        {users.map((user) => (
-          <Card key={user.id}>
+        {filteredUsers.length === 0 ? (
+          <div className="text-center py-10 text-muted-foreground">
+            Nenhum usuário encontrado.
+          </div>
+        ) : (
+          filteredUsers.map((user) => (
+          <Card key={user.id} className={`border-l-4 ${
+            user.role === 'admin' ? 'border-l-primary' :
+            user.role === 'supervisor' ? 'border-l-blue-500' :
+            user.role === 'motorista' ? 'border-l-green-500' :
+            user.role === 'cliente' ? 'border-l-orange-500' :
+            'border-l-slate-400'
+          }`}>
             <CardContent className="flex items-center justify-between p-6">
               <div className="flex items-center space-x-4">
-                <div className="bg-primary-light p-2 rounded-full">
-                  <UserIcon className="h-4 w-4 text-primary" />
+                <div className={`p-2 rounded-full ${
+                  user.role === 'admin' ? 'bg-primary/20 text-primary' :
+                  user.role === 'supervisor' ? 'bg-blue-100 text-blue-500' :
+                  user.role === 'motorista' ? 'bg-green-100 text-green-500' :
+                  user.role === 'cliente' ? 'bg-orange-100 text-orange-500' :
+                  'bg-slate-100 text-slate-500'
+                }`}>
+                  <UserIcon className="h-4 w-4" />
                 </div>
                 <div>
                   <h3 className="font-semibold">{user.name}</h3>
                   <p className="text-sm text-muted-foreground">{user.email}</p>
                   <div className="flex items-center space-x-2 mt-1">
                     <Badge variant={user.role === 'admin' ? 'default' : user.role === 'supervisor' ? 'secondary' : 'outline'}>
-                      {user.role === 'admin' ? 'Administrador' : user.role === 'supervisor' ? 'Supervisor' : user.role === 'motorista' ? 'Motorista' : user.role === 'cliente' ? 'Cliente' : 'Usuário'}
+                      {roles.find(r => r.id === user.role)?.name || user.role}
                     </Badge>
                     <Badge
                       variant="outline"
@@ -326,7 +389,7 @@ export const UserManagement = () => {
               </div>
             </CardContent>
           </Card>
-        ))}
+        )))}
       </div>
     </div>
   );

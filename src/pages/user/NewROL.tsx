@@ -3,15 +3,126 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useAuth } from "@/contexts/AuthContext";
 import { useData } from "@/hooks/useData";
 import { useToast } from "@/hooks/use-toast";
 import { SignatureCanvas } from "@/components/forms/SignatureCanvas";
 import { Badge } from "@/components/ui/badge";
-import { ROLItem, ROLPackage, ROLStatus } from "@/types";
-import { Plus, Trash2, Package } from "lucide-react";
+import { ROLItem, ROLPackage, ROLStatus, ROL, ClothingType } from "@/types";
+import { Plus, Trash2, Package, ChevronDown, ChevronRight, Check } from "lucide-react";
 import { generateROLPDF } from "@/lib/pdf-utils";
+
+// --- Subcomponent: NotionStyleClothingTreeNode (Recursive) ---
+const NotionStyleClothingTreeNode = ({ 
+  node, 
+  clothingTypes, 
+  value, 
+  handleSelect, 
+  expanded, 
+  toggleExpand,
+  level = 0
+}: { 
+  node: ClothingType, 
+  clothingTypes: ClothingType[], 
+  value: string, 
+  handleSelect: (id: string) => void, 
+  expanded: Record<string, boolean>, 
+  toggleExpand: (e: React.MouseEvent, id: string) => void,
+  level?: number 
+}) => {
+  const children = clothingTypes.filter(c => c.parentId === node.id);
+  const hasChildren = children.length > 0;
+  const isExpanded = expanded[node.id];
+  const isSelected = value === node.id;
+
+  return (
+    <div className="flex flex-col">
+      <div 
+        className={`flex items-center px-1.5 py-1.5 rounded-lg cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/50 transition-colors ${isSelected && !hasChildren ? 'bg-primary/5 text-primary hover:bg-primary/5' : 'text-slate-600 dark:text-slate-300'} ${level === 0 ? 'text-[15px]' : 'text-[14px]'}`}
+        onClick={(e) => hasChildren ? toggleExpand(e, node.id) : handleSelect(node.id)}
+      >
+        <button 
+          type="button" 
+          className={`h-6 w-6 flex items-center justify-center rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 transition-colors mr-1 shrink-0 ${hasChildren ? '' : 'invisible'}`}
+          onClick={(e) => toggleExpand(e, node.id)}
+        >
+          {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+        </button>
+        <span className={`flex-1 ${isSelected ? 'font-bold' : (level === 0 ? 'font-semibold' : 'font-medium')}`}>{node.name}</span>
+        {isSelected && !hasChildren && <Check className="h-4 w-4 ml-auto text-primary shrink-0" />}
+      </div>
+
+      {hasChildren && isExpanded && (
+        <div className="flex flex-col pl-3 ml-4 border-l-2 border-slate-100 dark:border-slate-800/50 mt-0.5 mb-1 space-y-0.5">
+          {children.map(child => (
+            <NotionStyleClothingTreeNode 
+              key={child.id}
+              node={child}
+              clothingTypes={clothingTypes}
+              value={value}
+              handleSelect={handleSelect}
+              expanded={expanded}
+              toggleExpand={toggleExpand}
+              level={level + 1}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// --- Subcomponent: NotionStyleClothingList ---
+const NotionStyleClothingList = ({ clothingTypes, value, onChange }: { clothingTypes: ClothingType[], value: string, onChange: (val: string) => void }) => {
+  const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+
+  const toggleExpand = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    setExpanded(prev => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const handleSelect = (id: string) => {
+    onChange(id);
+    setOpen(false);
+  };
+
+  const topLevel = clothingTypes.filter(t => !t.parentId);
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button className="flex h-12 w-full items-center justify-between rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2 text-base font-semibold shadow-sm focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all text-left">
+          {value ? (
+             <span className="text-slate-900 dark:text-slate-100 truncate pr-4">{clothingTypes.find(t => t.id === value)?.name}</span>
+          ) : (
+             <span className="text-slate-400">O que estamos pesando?</span>
+          )}
+          <ChevronDown className="h-4 w-4 opacity-50 shrink-0" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-1 rounded-xl border-slate-200 dark:border-slate-800 shadow-xl overflow-y-auto max-h-[300px]" align="start">
+        <div className="flex flex-col gap-0.5">
+          {topLevel.length === 0 && <div className="p-3 text-sm text-slate-500 text-center font-medium">Nenhum tipo cadastrado</div>}
+          {topLevel.map(t => (
+            <NotionStyleClothingTreeNode 
+              key={t.id}
+              node={t}
+              clothingTypes={clothingTypes}
+              value={value}
+              handleSelect={handleSelect}
+              expanded={expanded}
+              toggleExpand={toggleExpand}
+            />
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+};
+
 
 interface NewROLProps {
   editingRolId?: string | null;
@@ -20,7 +131,7 @@ interface NewROLProps {
 
 export const NewROL = ({ editingRolId, onComplete }: NewROLProps) => {
   const { user } = useAuth();
-  const { rols, units, clothingTypes, packageTypes, sectors, addROL, updateROL } = useData();
+  const { rols, units, clothingTypes, packageTypes, sectors, addROL, updateROL, deleteROL } = useData();
   const { toast } = useToast();
 
   const [packages, setPackages] = useState<ROLPackage[]>([]);
@@ -33,6 +144,8 @@ export const NewROL = ({ editingRolId, onComplete }: NewROLProps) => {
     editingRolId ? rols.find(r => r.id === editingRolId) : null,
     [editingRolId, rols]);
 
+  const [internalRolId, setInternalRolId] = useState<string | null>(editingRolId || null);
+
   React.useEffect(() => {
     if (editingRol) {
       setPackages(editingRol.packages || []);
@@ -40,15 +153,60 @@ export const NewROL = ({ editingRolId, onComplete }: NewROLProps) => {
         clientSignature: editingRol.clientSignature || '',
         laundrySignature: editingRol.laundrySignature || '',
       });
+      setInternalRolId(editingRol.id);
     } else {
       setPackages([]);
       setSignatures({ clientSignature: '', laundrySignature: '' });
+      setInternalRolId(null);
     }
   }, [editingRol]);
 
   const userUnit = units.find(u => u.id === user?.unitId);
   const isExpedicao = user?.sectorId === 'limpa-id';
   const isCliente = user?.role === 'cliente';
+
+  // Salvar automaticamente como rascunho no banco (em_aberto) quando houver dados
+  React.useEffect(() => {
+    if (!user) return;
+    const hasContent = packages.length > 0 || signatures.clientSignature || signatures.laundrySignature;
+    if (!hasContent) return;
+
+    if (!internalRolId) {
+      // Auto-create
+      const newROL = addROL({
+        date: new Date(),
+        unitId: user.unitId,
+        sectorId: isCliente ? 'suja-id' : user.sectorId,
+        packages,
+        items: packages.flatMap(p => p.items),
+        weighingTime: new Date(),
+        clientSignature: signatures.clientSignature,
+        laundrySignature: signatures.laundrySignature,
+        userId: user.id,
+        userName: user.name,
+        status: 'em_aberto',
+        statusHistory: [{
+          status: 'em_aberto',
+          changedBy: user.id,
+          changedByName: user.name,
+          changedAt: new Date(),
+        }],
+      });
+      setInternalRolId(newROL.id);
+      toast({ title: "Rascunho criado", description: `Rascunho automático ROL ${newROL.number} iniciado na nuvem.` });
+    } else {
+      // Auto-update
+      const existing = rols.find(r => r.id === internalRolId);
+      if (existing && existing.status === 'em_aberto') {
+        updateROL(internalRolId, {
+          packages,
+          items: packages.flatMap(p => p.items),
+          clientSignature: signatures.clientSignature,
+          laundrySignature: signatures.laundrySignature
+        });
+      }
+    }
+  }, [packages, signatures]);
 
   // Expedição → expedido, Cliente → precisa_ser_coletado
   const getInitialStatus = (): ROLStatus => {
@@ -85,14 +243,20 @@ export const NewROL = ({ editingRolId, onComplete }: NewROLProps) => {
       toast({ title: "Erro", description: "Selecione um pacote primeiro", variant: "destructive" });
       return;
     }
-    if (!currentItem.clothingTypeId || !currentItem.quantity || !currentItem.weight) {
-      toast({ title: "Erro", description: "Preencha todos os campos do item", variant: "destructive" });
+    if (!currentItem.weight) {
+      toast({ title: "Erro", description: "O peso é obrigatório", variant: "destructive" });
       return;
     }
+
+    if (rolType !== 'Coleta' && (!currentItem.clothingTypeId || !currentItem.quantity)) {
+      toast({ title: "Erro", description: "Preencha o tipo de roupa e a quantidade", variant: "destructive" });
+      return;
+    }
+
     const newItem: ROLItem = {
       id: Date.now().toString(),
-      clothingTypeId: currentItem.clothingTypeId,
-      quantity: parseInt(currentItem.quantity),
+      clothingTypeId: currentItem.clothingTypeId || '',
+      quantity: currentItem.quantity ? parseInt(currentItem.quantity) : 0,
       weight: parseFloat(currentItem.weight),
     };
     setPackages(packages.map(p => p.id === activePackageId ? { ...p, items: [...p.items, newItem] } : p));
@@ -115,56 +279,50 @@ export const NewROL = ({ editingRolId, onComplete }: NewROLProps) => {
       return;
     }
 
-    if (editingRolId && editingRol) {
-      updateROL(editingRolId, {
+    const finalStatus = getInitialStatus();
+
+    if (internalRolId) {
+      const roal = rols.find(r => r.id === internalRolId);
+      updateROL(internalRolId, {
         packages,
         items: allItems,
         clientSignature: signatures.clientSignature,
         laundrySignature: signatures.laundrySignature,
         weighingTime: new Date(),
-        status: getInitialStatus(),
+        status: finalStatus,
         statusHistory: [
-          ...(editingRol.statusHistory || []),
+          ...(roal?.statusHistory || []),
           {
-            status: getInitialStatus(),
+            status: finalStatus,
             changedBy: user.id,
             changedByName: user.name,
             changedAt: new Date(),
           }
         ]
       });
-      toast({ title: "Sucesso", description: `ROL ${editingRol.number} atualizado com sucesso` });
-      if (onComplete) onComplete();
-    } else {
-      const newROL = addROL({
-        date: new Date(),
-        unitId: user.unitId,
-        sectorId: isCliente ? 'suja-id' : user.sectorId,
-        packages,
-        items: allItems,
-        weighingTime: new Date(),
-        clientSignature: signatures.clientSignature,
-        laundrySignature: signatures.laundrySignature,
-        userId: user.id,
-        userName: user.name,
-        status: getInitialStatus(),
-        statusHistory: [{
-          status: getInitialStatus(),
-          changedBy: user.id,
-          changedByName: user.name,
-          changedAt: new Date(),
-        }],
-      });
-
-      toast({ title: "Sucesso", description: `ROL ${newROL.number} criado com sucesso` });
-
-      // Abrir PDF automaticamente
-      generateROLPDF(newROL, units, clothingTypes, sectors);
-
+      toast({ title: "Sucesso", description: `ROL ${roal?.number || internalRolId} finalizado com sucesso.` });
+      
+      const updatedRol = { ...roal, packages, items: allItems, clientSignature: signatures.clientSignature, laundrySignature: signatures.laundrySignature, weighingTime: new Date(), status: finalStatus, unitId: user.unitId };
+      generateROLPDF(updatedRol as ROL, units, clothingTypes, sectors);
+      
       setPackages([]);
       setActivePackageId(null);
       setCurrentItem({ clothingTypeId: '', quantity: '', weight: '' });
       setSignatures({ clientSignature: '', laundrySignature: '' });
+      setInternalRolId(null);
+      if (onComplete) onComplete();
+    }
+  };
+  
+  const handleDiscardDraft = () => {
+    if (internalRolId && rols.find(r => r.id === internalRolId)?.status === 'em_aberto') {
+      deleteROL(internalRolId);
+      toast({ title: "Rascunho Descartado", description: "O rascunho atual foi excluído com sucesso." });
+      setPackages([]);
+      setActivePackageId(null);
+      setCurrentItem({ clothingTypeId: '', quantity: '', weight: '' });
+      setSignatures({ clientSignature: '', laundrySignature: '' });
+      setInternalRolId(null);
       if (onComplete) onComplete();
     }
   };
@@ -182,7 +340,7 @@ export const NewROL = ({ editingRolId, onComplete }: NewROLProps) => {
             </div>
             <div>
               <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white">
-                {editingRolId ? `Edição de ROL #${editingRol?.number}` : `Novo Manifesto`}
+                {internalRolId && rols.find(r => r.id === internalRolId)?.status !== 'em_aberto' ? `Edição de ROL #${rols.find(r => r.id === internalRolId)?.number}` : `Novo Manifesto`}
               </h1>
               <Badge variant="outline" className="mt-1 bg-amber-100/50 text-amber-700 border-amber-200 uppercase text-[10px] font-black tracking-widest">
                 Modo {rolType}
@@ -191,7 +349,7 @@ export const NewROL = ({ editingRolId, onComplete }: NewROLProps) => {
           </div>
           <p className="text-sm text-slate-500 dark:text-slate-400 ml-1 flex items-center gap-2">
             <span className="material-symbols-outlined text-xs">business</span>
-            {editingRolId ? units.find(u => u.id === editingRol?.unitId)?.name : (userUnit?.name || 'Unidade não identificada')}
+            {internalRolId ? units.find(u => u.id === rols.find(r => r.id === internalRolId)?.unitId)?.name : (userUnit?.name || 'Unidade não identificada')}
           </p>
         </div>
 
@@ -307,19 +465,16 @@ export const NewROL = ({ editingRolId, onComplete }: NewROLProps) => {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-end relative z-10">
-                <div className="md:col-span-5 space-y-2">
-                  <Label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Tipo de Roupa / Item</Label>
-                  <Select value={currentItem.clothingTypeId} onValueChange={value => setCurrentItem({ ...currentItem, clothingTypeId: value })}>
-                    <SelectTrigger className="h-12 bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 rounded-xl px-4 text-base font-semibold shadow-sm">
-                      <SelectValue placeholder="O que estamos pesando?" />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl border-slate-200 dark:border-slate-800 max-h-[250px]">
-                      {clothingTypes.map(type => <SelectItem key={type.id} value={type.id} className="font-medium py-2 px-3">{type.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+                <div className="md:col-span-5 space-y-2 relative">
+                  <Label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Tipo de Roupa / Item {rolType === 'Coleta' && <span className="lowercase font-medium text-slate-400">(opcional)</span>}</Label>
+                  <NotionStyleClothingList 
+                    clothingTypes={clothingTypes} 
+                    value={currentItem.clothingTypeId} 
+                    onChange={value => setCurrentItem({ ...currentItem, clothingTypeId: value })} 
+                  />
                 </div>
                 <div className="md:col-span-3 space-y-2">
-                  <Label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 text-center block">Peças</Label>
+                  <Label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 text-center block">Peças {rolType === 'Coleta' && <span className="lowercase font-medium text-slate-400">(opcional)</span>}</Label>
                   <Input
                     type="number"
                     min="1"
@@ -396,21 +551,32 @@ export const NewROL = ({ editingRolId, onComplete }: NewROLProps) => {
 
               <div className="pt-8 flex flex-col gap-3">
                 <Button
-                  type="submit"
+                  type="button"
+                  onClick={handleSubmit}
                   disabled={allItems.length === 0}
                   className="w-full h-16 rounded-3xl text-xl font-black shadow-2xl shadow-primary/20 hover:shadow-primary/40 transition-all hover:scale-[1.01] gap-3 bg-primary active:scale-95"
                 >
                   <span className="material-symbols-outlined text-2xl">verified</span>
-                  {editingRolId ? 'ATUALIZAR E FINALIZAR ROL' : `EMITIR MANIFESTO LOGÍSTICO`}
+                  {internalRolId && rols.find(r => r.id === internalRolId)?.status !== 'em_aberto' ? 'ATUALIZAR ROL' : `EMITIR MANIFESTO LOGÍSTICO`}
                 </Button>
+
+                {internalRolId && rols.find(r => r.id === internalRolId)?.status === 'em_aberto' && (
+                  <button
+                    type="button"
+                    className="w-full h-12 text-sm font-bold text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-xl transition-colors"
+                    onClick={handleDiscardDraft}
+                  >
+                    DESCARTAR RASCUNHO
+                  </button>
+                )}
 
                 {editingRolId && (
                   <button
                     type="button"
-                    className="w-full h-12 text-sm font-bold text-slate-400 hover:text-red-500 transition-colors"
+                    className="w-full h-12 text-sm font-bold text-slate-400 hover:text-slate-600 transition-colors"
                     onClick={onComplete}
                   >
-                    CANCELAR ALTERAÇÕES
+                    FECHAR MODO DE EDIÇÃO
                   </button>
                 )}
               </div>
