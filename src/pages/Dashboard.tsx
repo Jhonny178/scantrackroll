@@ -19,12 +19,24 @@ export const Dashboard = ({ onEditDraft }: DashboardProps) => {
   let rols = allRols;
   let users = allUsers;
 
-  if ((user?.role === 'admin' || user?.role === 'supervisor') && activeFilterLocationId && activeFilterLocationId !== 'all') {
-    units = allUnits.filter(u => u.locationId === activeFilterLocationId);
-    const filteredUnitIds = units.map(u => u.id);
-    rols = allRols.filter(rol => filteredUnitIds.includes(rol.unitId));
-    users = allUsers.filter(u => filteredUnitIds.includes(u.unitId));
+  // Prioritize restrictions by role
+  if (user?.role === 'supervisor') {
+    // Supervisor sees only their location
+    units = allUnits.filter(u => u.locationId === user.locationId);
+  } else if (user?.role === 'cliente') {
+    // Cliente sees only their unit
+    units = allUnits.filter(u => u.id === user.unitId);
   }
+
+  // Apply location filter if active (for Admin or to sub-filter within location)
+  if (activeFilterLocationId && activeFilterLocationId !== 'all') {
+    units = units.filter(u => u.locationId === activeFilterLocationId);
+  }
+
+  // Synchronize rols and users with the filtered units
+  const filteredUnitIds = units.map(u => u.id);
+  rols = allRols.filter(rol => filteredUnitIds.includes(rol.unitId));
+  users = allUsers.filter(u => filteredUnitIds.includes(u.unitId));
 
   const todayRols = rols.filter(rol => {
     const today = new Date().toDateString();

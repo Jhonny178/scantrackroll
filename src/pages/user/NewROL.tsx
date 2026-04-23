@@ -139,6 +139,7 @@ export const NewROL = ({ editingRolId, onComplete }: NewROLProps) => {
   const [activePackageId, setActivePackageId] = useState<string | null>(null);
   const [currentItem, setCurrentItem] = useState({ clothingTypeId: '', quantity: '', weight: '' });
   const [signatures, setSignatures] = useState({ clientSignature: '', laundrySignature: '' });
+  const [selectedUnitId, setSelectedUnitId] = useState<string>(user?.unitId || '');
 
   const editingRol = React.useMemo(() =>
     editingRolId ? rols.find(r => r.id === editingRolId) : null,
@@ -154,14 +155,16 @@ export const NewROL = ({ editingRolId, onComplete }: NewROLProps) => {
         laundrySignature: editingRol.laundrySignature || '',
       });
       setInternalRolId(editingRol.id);
+      setSelectedUnitId(editingRol.unitId);
     } else {
       setPackages([]);
       setSignatures({ clientSignature: '', laundrySignature: '' });
       setInternalRolId(null);
+      setSelectedUnitId(user?.unitId || '');
     }
-  }, [editingRol]);
+  }, [editingRol, user]);
 
-  const userUnit = units.find(u => u.id === user?.unitId);
+  const userUnit = units.find(u => u.id === selectedUnitId);
   const isExpedicao = user?.sectorId === 'limpa-id';
   const isCliente = user?.role === 'cliente';
 
@@ -175,7 +178,7 @@ export const NewROL = ({ editingRolId, onComplete }: NewROLProps) => {
       // Auto-create
       const newROL = addROL({
         date: new Date(),
-        unitId: user.unitId,
+        unitId: selectedUnitId,
         sectorId: isCliente ? 'suja-id' : user.sectorId,
         packages,
         items: packages.flatMap(p => p.items),
@@ -200,13 +203,14 @@ export const NewROL = ({ editingRolId, onComplete }: NewROLProps) => {
       if (existing && existing.status === 'em_aberto') {
         updateROL(internalRolId, {
           packages,
+          unitId: selectedUnitId,
           items: packages.flatMap(p => p.items),
           clientSignature: signatures.clientSignature,
           laundrySignature: signatures.laundrySignature
         });
       }
     }
-  }, [packages, signatures]);
+  }, [packages, signatures, selectedUnitId]);
 
   // Expedição → expedido, Cliente → precisa_ser_coletado
   const getInitialStatus = (): ROLStatus => {
@@ -285,6 +289,7 @@ export const NewROL = ({ editingRolId, onComplete }: NewROLProps) => {
       const roal = rols.find(r => r.id === internalRolId);
       updateROL(internalRolId, {
         packages,
+        unitId: selectedUnitId,
         items: allItems,
         clientSignature: signatures.clientSignature,
         laundrySignature: signatures.laundrySignature,
@@ -302,7 +307,7 @@ export const NewROL = ({ editingRolId, onComplete }: NewROLProps) => {
       });
       toast({ title: "Sucesso", description: `ROL ${roal?.number || internalRolId} finalizado com sucesso.` });
       
-      const updatedRol = { ...roal, packages, items: allItems, clientSignature: signatures.clientSignature, laundrySignature: signatures.laundrySignature, weighingTime: new Date(), status: finalStatus, unitId: user.unitId };
+      const updatedRol = { ...roal, packages, items: allItems, clientSignature: signatures.clientSignature, laundrySignature: signatures.laundrySignature, weighingTime: new Date(), status: finalStatus, unitId: selectedUnitId };
       generateROLPDF(updatedRol as ROL, units, clothingTypes, sectors);
       
       setPackages([]);
@@ -347,10 +352,33 @@ export const NewROL = ({ editingRolId, onComplete }: NewROLProps) => {
               </Badge>
             </div>
           </div>
-          <p className="text-sm text-slate-500 dark:text-slate-400 ml-1 flex items-center gap-2">
-            <span className="material-symbols-outlined text-xs">business</span>
-            {internalRolId ? units.find(u => u.id === rols.find(r => r.id === internalRolId)?.unitId)?.name : (userUnit?.name || 'Unidade não identificada')}
-          </p>
+          
+          <div className="flex flex-col gap-2 min-w-[200px]">
+            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Unidade de Destino</p>
+            <div className="flex items-center gap-2">
+              <div className="h-9 w-9 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">
+                <span className="material-symbols-outlined text-xl">business</span>
+              </div>
+              <Select value={selectedUnitId} onValueChange={setSelectedUnitId}>
+                <SelectTrigger className="h-10 bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 rounded-xl px-4 text-sm font-bold text-slate-700 dark:text-slate-300 focus:ring-2 focus:ring-primary/20 w-full transition-all hover:bg-slate-100 dark:hover:bg-slate-800">
+                  <SelectValue placeholder="Selecione a unidade..." />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-slate-200 dark:border-slate-800 shadow-xl">
+                  <SelectGroup>
+                    <SelectLabel className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-3 py-2">Unidades Disponíveis</SelectLabel>
+                    {units.map(unit => (
+                      <SelectItem key={unit.id} value={unit.id} className="font-medium py-2.5 px-3 rounded-lg focus:bg-primary/5 focus:text-primary transition-colors cursor-pointer">
+                        <div className="flex flex-col">
+                          <span className="font-bold">{unit.name}</span>
+                          <span className="text-[10px] opacity-60 uppercase">{unit.category}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </div>
 
         <div className="flex flex-col items-end gap-1">
