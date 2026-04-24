@@ -164,9 +164,24 @@ export const NewROL = ({ editingRolId, onComplete }: NewROLProps) => {
     }
   }, [editingRol, user]);
 
-  const userUnit = units.find(u => u.id === selectedUnitId);
+  const currentUserUnit = units.find(u => u.id === user?.unitId);
+  const isPlantUser = currentUserUnit?.category === 'PLANTA';
   const isExpedicao = user?.sectorId === 'limpa-id';
   const isCliente = user?.role === 'cliente';
+  const rolType = (isPlantUser && isExpedicao) ? 'Entrega' : 'Coleta';
+
+  // Se estiver em modo Entrega e a unidade selecionada for PLANTA, muda para o primeiro CLIENTE
+  React.useEffect(() => {
+    if (rolType === 'Entrega' && units.length > 0) {
+      const currentUnit = units.find(u => u.id === selectedUnitId);
+      if (!currentUnit || currentUnit.category === 'PLANTA') {
+        const firstClient = units.find(u => u.category === 'CLIENTE');
+        if (firstClient) setSelectedUnitId(firstClient.id);
+      }
+    }
+  }, [rolType, units, selectedUnitId]);
+
+  const userUnit = units.find(u => u.id === selectedUnitId);
 
   // Salvar automaticamente como rascunho no banco (em_aberto) quando houver dados
   React.useEffect(() => {
@@ -212,13 +227,11 @@ export const NewROL = ({ editingRolId, onComplete }: NewROLProps) => {
     }
   }, [packages, signatures, selectedUnitId]);
 
-  // Expedição → expedido, Cliente → precisa_ser_coletado
+  // Expedição → expedido, Coleta → precisa_ser_coletado
   const getInitialStatus = (): ROLStatus => {
-    if (isCliente) return 'precisa_ser_coletado';
-    return 'expedido';
+    if (isPlantUser && isExpedicao) return 'expedido';
+    return 'precisa_ser_coletado';
   };
-
-  const rolType = isCliente ? 'Coleta' : (isExpedicao ? 'Entrega' : 'Coleta');
 
   const addPackage = () => {
     const selectedPkgType = packageTypes.find(t => t.id === currentPackageName);
@@ -366,14 +379,16 @@ export const NewROL = ({ editingRolId, onComplete }: NewROLProps) => {
                 <SelectContent className="rounded-xl border-slate-200 dark:border-slate-800 shadow-xl">
                   <SelectGroup>
                     <SelectLabel className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-3 py-2">Unidades Disponíveis</SelectLabel>
-                    {units.map(unit => (
-                      <SelectItem key={unit.id} value={unit.id} className="font-medium py-2.5 px-3 rounded-lg focus:bg-primary/5 focus:text-primary transition-colors cursor-pointer">
-                        <div className="flex flex-col">
-                          <span className="font-bold">{unit.name}</span>
-                          <span className="text-[10px] opacity-60 uppercase">{unit.category}</span>
-                        </div>
-                      </SelectItem>
-                    ))}
+                    {units
+                      .filter(unit => rolType === 'Entrega' ? unit.category === 'CLIENTE' : true)
+                      .map(unit => (
+                        <SelectItem key={unit.id} value={unit.id} className="font-medium py-2.5 px-3 rounded-lg focus:bg-primary/5 focus:text-primary transition-colors cursor-pointer">
+                          <div className="flex flex-col">
+                            <span className="font-bold">{unit.name}</span>
+                            <span className="text-[10px] opacity-60 uppercase">{unit.category}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
                   </SelectGroup>
                 </SelectContent>
               </Select>

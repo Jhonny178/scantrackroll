@@ -23,7 +23,7 @@ export const ClientePanel = () => {
   const [scanning, setScanning] = useState(false);
   const scannerRef = useRef<Html5Qrcode | null>(null);
 
-  const rolsEmTransporte = rols.filter(r => r.status === 'em_transporte');
+  const rolsEmTransporte = rols.filter(r => r.status === 'em_transporte' && r.unitId === user?.unitId);
 
   const getUnitName = (unitId: string) => units.find(u => u.id === unitId)?.name || 'N/A';
 
